@@ -15,7 +15,7 @@ Untuk memastikan aplikasi berjalan dengan baik, perangkat harus memenuhi persyar
 - **Java Development Kit (JDK)**: Versi 8 atau yang lebih tinggi.
 - **MySQL Server**: Disediakan melalui **XAMPP** (modul Apache dan MySQL).
 - **Driver Konektivitas**: `mysql-connector-j-26.7.0.jar` (sudah tersedia di folder `lib/`).
-- **Sistem Operasi**: Windows (skrip `compile.bat` dan `run.bat` ditulis untuk Windows; untuk Linux/macOS lihat catatan pada bagian 6).
+- **Sistem Operasi**: Windows (skrip `compile.bat` dan `run.bat` ditulis untuk Windows; untuk Linux/macOS lihat catatan pada bagian 7).
 
 ## 2. Struktur Proyek
 
@@ -73,11 +73,46 @@ Panic-at-T-Cell/
         └── SettingsDialog.java
 ```
 
-## 3. Analisis Berkas & Penerapan OOP
+## 3. Atribut Tabel Database
+
+Data pemain disimpan pada database `dbecowarrior`, tabel `tachievement`. Tabel ini dibuat otomatis oleh `dbecowarrior.sql` dan diakses melalui `PlayerDAO`.
+
+| Atribut | Tipe Data | Nilai Awal | Keterangan |
+| --- | --- | --- | --- |
+| `username` | `VARCHAR(255)` | (diisi pemain) | **Primary Key.** Nama agen/pemain. Satu username hanya muncul satu kali di tabel. |
+| `achievement` | `INT` | `1` | Level tertinggi yang berhasil dicapai pemain. |
+| `destroyer` | `INT` | `0` | Total skor akhir pemain. |
+| `fire` | `INT` | `10` | *Firepower*: kapasitas maksimal peluru pemain (jumlah tembakan sebelum *reload*) sekaligus kekuatan serangan minion penyerang. |
+
+### Penjelasan Atribut
+
+- **`username`**: Identitas pemain. Pada halaman Leaderboard, pemain dapat mengetik username baru atau mengklik salah satu baris tabel untuk mengisi username secara otomatis. Jika username belum ada, baris baru dibuat dengan nilai awal (`achievement` = 1, `destroyer` = 0, `fire` = 10). Jika sudah ada, data lama dipakai kembali.
+- **`achievement`**: Bertambah setiap pemain berhasil menembus wave atau level berikutnya. Nilai ini menentukan tingkat kesulitan saat permainan dilanjutkan: semakin tinggi levelnya, semakin banyak sel organ yang dilindungi, semakin banyak bakteri yang muncul, dan semakin kuat bakteri tersebut.
+- **`destroyer`**: Akumulasi skor dari seluruh permainan. Skor didapat dari beberapa sumber:
+  - membunuh bakteri: nilai `fire` × 10 per bakteri,
+  - menyembuhkan sel organ yang terinfeksi: +150,
+  - menyelesaikan satu wave: +300,
+  - naik ke level berikutnya (setelah wave ke-3): +500,
+  - mengambil kapsul power-up: +50 sampai +100, ditambah +100 per sel yang sembuh pada kapsul penyembuh semua sel.
+- **`fire`**: Bertambah permanen saat pemain mengambil kapsul penambah firepower (+2 atau +3). Semakin besar nilainya, semakin banyak peluru dalam satu *magazine*, semakin besar poin per bakteri yang dibunuh, dan semakin kuat tembakan antibodi Minion Penyerang.
+
+### Manfaat Achievement pada Permainan Berikutnya
+
+Saat pemain memulai permainan dengan username yang sudah ada, permainan tidak dimulai dari awal. Level diambil dari `achievement`, skor dari `destroyer`, dan kapasitas peluru dari `fire` (minimal 10). Dengan demikian, pemain yang sering bermain memiliki firepower lebih besar tetapi juga menghadapi musuh yang lebih sulit.
+
+### Penyimpanan Data
+
+- Data disimpan saat permainan berakhir (*Game Over*) atau saat memilih **SAVE & QUIT**.
+- Penyimpanan memakai `INSERT ... ON DUPLICATE KEY UPDATE` dengan `GREATEST(...)` pada ketiga atribut, sehingga nilai di database **hanya naik, tidak pernah turun**, walaupun permainan terakhir lebih buruk dari sebelumnya.
+- Leaderboard diurutkan berdasarkan `achievement` terbesar, lalu `destroyer` terbesar.
+- Jika MySQL tidak aktif, data disimpan sementara di *cache* offline selama aplikasi masih terbuka.
+- Berkas `dbecowarrior.sql` sudah menyertakan 5 data awal pemain (`CellCommander`, `ImmunoAgent`, `LeukoHero`, `MacroFighter`, `NanoDefender`) sebagai contoh isi leaderboard.
+
+## 4. Analisis Berkas & Penerapan OOP
 
 Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Objek agar kode mudah dipelihara dan dikembangkan.
 
-### 3.1 Paket `model` (Data & Logika Permainan)
+### 4.1 Paket `model` (Data & Logika Permainan)
 
 - **GameObject.java**: Kelas abstrak induk seluruh entitas (posisi, ukuran, kecepatan, status hidup, deteksi tabrakan). Menjadi dasar **Inheritance** dan **Polymorphism**.
 - **PlayerHero.java**: Komandan Sel Imun yang digerakkan pemain. Mengelola arah hadap, gerak diagonal ternormalisasi, dan jeda tembakan.
@@ -93,14 +128,14 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 - **DBConnection.java**: Pengelola koneksi JDBC ke MySQL.
 - **KontrakModelGame.java / KontrakModelMenu.java**: *Interface* kontrak yang menghubungkan Model dengan Presenter.
 
-### 3.2 Paket `presenter` (Logika Penghubung)
+### 4.2 Paket `presenter` (Logika Penghubung)
 
 - **MenuPresenter.java**: Mengatur alur menu: halaman Home, halaman Leaderboard, validasi username, pembuatan pemain baru, lalu memulai permainan.
 - **GamePresenter.java**: Menjalankan *game loop* 60 FPS pada `Thread`, menangani input keyboard dan mouse, AI minion dan bakteri, tabrakan, progres wave, dan penyimpanan hasil ke database.
 - **SoundManager.java**: Pengelola audio (BGM dan SFX, volume master/BGM/SFX, mute) dengan pola **Singleton**.
 - **KontrakPresenterGame.java / KontrakPresenterMenu.java**: *Interface* kontrak Presenter.
 
-### 3.3 Paket `view` (Antarmuka Pengguna)
+### 4.3 Paket `view` (Antarmuka Pengguna)
 
 - **MenuView.java**: Tampilan menu utama (Home dan Leaderboard) beserta pemuatan font dan gaya tombol.
 - **GameView.java**: Kanvas utama yang hanya bertugas merender data permainan dan HUD.
@@ -109,7 +144,7 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 - **SettingsDialog.java**: Pengaturan volume, panduan permainan, daftar kontrol, dan halaman Credits.
 - **KontrakViewGame.java / KontrakViewMenu.java**: *Interface* kontrak View.
 
-## 4. Alur Kerja Aplikasi (Workflow)
+## 5. Alur Kerja Aplikasi (Workflow)
 
 1. **Siklus Awal**: `Main.java` merakit komponen MVP (`PlayerDAO`, `MenuView`, `MenuPresenter`) di dalam *Event Dispatch Thread*, lalu menampilkan menu utama.
 2. **Menu & Leaderboard**: Setelah menekan **PLAY**, pemain melihat tabel leaderboard dari MySQL (diurutkan berdasarkan level, lalu skor). Klik sebuah baris untuk mengisi username otomatis, atau ketik username baru. Pemain baru otomatis ditambahkan ke database.
@@ -117,7 +152,7 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 4. **Progres Wave**: Setelah semua bakteri pada wave dimusnahkan, pemain mendapat bonus skor dan klik layar untuk lanjut. Setelah wave ke-3, permainan naik level dan wave kembali ke 1.
 5. **Game Over & Penyimpanan**: Permainan berakhir jika **seluruh sel organ mati**. Hasil (level, skor, firepower) disimpan ke MySQL dengan `INSERT ... ON DUPLICATE KEY UPDATE` dan hanya menimpa jika nilainya lebih tinggi. Jika MySQL tidak aktif, data disimpan sementara di *cache* offline selama aplikasi terbuka.
 
-## 5. Fitur Permainan
+## 6. Fitur Permainan
 
 - **Sistem Wave & Level**: Jumlah bakteri, kecepatan, dan HP bakteri meningkat seiring level dan wave. Jumlah sel organ yang dilindungi bertambah mengikuti level.
 - **Dua Tipe Minion Otomatis**:
@@ -143,9 +178,9 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 | `R` | Reload peluru |
 | `ESC` / `SPACE` | Pause dan Settings |
 
-## 6. Panduan Kompilasi dan Eksekusi
+## 7. Panduan Kompilasi dan Eksekusi
 
-### 6.1 Siapkan Database MySQL (XAMPP)
+### 7.1 Siapkan Database MySQL (XAMPP)
 
 1. Buka **XAMPP Control Panel**, lalu klik **Start** pada modul **Apache** dan **MySQL**.
 2. Buka `http://localhost/phpmyadmin` di browser.
@@ -153,7 +188,7 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 
 > Konfigurasi default koneksi di `DBConnection.java`: `localhost:3306`, user `root`, password kosong.
 
-### 6.2 Kompilasi Program
+### 7.2 Kompilasi Program
 
 Pastikan Java JDK sudah terinstal, lalu jalankan `compile.bat` (atau ketik di terminal/CMD pada folder proyek):
 
@@ -163,7 +198,7 @@ compile.bat
 
 Perintah ini otomatis membuat folder `bin/` dan mengompilasi seluruh file `.java` di `src/` menggunakan driver MySQL di `lib/`.
 
-### 6.3 Jalankan Game
+### 7.3 Jalankan Game
 
 Setelah kompilasi sukses tanpa error, jalankan `run.bat`:
 
@@ -177,11 +212,11 @@ Atau lewat terminal:
 java -cp "bin;lib/*;." Main
 ```
 
-> **Catatan:** Langkah 6.2 (`compile.bat`) cukup dilakukan 1 kali di awal (atau setiap kali ada perubahan kode `.java`). Selanjutnya untuk bermain lagi, cukup jalankan 6.1 (nyalakan MySQL) lalu 6.3 (`run.bat`).
+> **Catatan:** Langkah 7.2 (`compile.bat`) cukup dilakukan 1 kali di awal (atau setiap kali ada perubahan kode `.java`). Selanjutnya untuk bermain lagi, cukup jalankan 7.1 (nyalakan MySQL) lalu 7.3 (`run.bat`).
 >
 > Pengguna Linux/macOS: gunakan titik dua `:` sebagai pemisah classpath, misalnya `java -cp "bin:lib/*:." Main`.
 
-## 7. Credits
+## 8. Credits
 
 Terima kasih kepada komunitas open-source dan pixel art atas aset gratis yang digunakan.
 
