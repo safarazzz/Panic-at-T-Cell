@@ -1,0 +1,23 @@
+========================================
+        CREDITS - Panic at T-Cell!
+========================================
+
+Special thanks to the open-source & pixel art
+community for the amazing free assets.
+
+Sounds and BGM :
+- BGM :
+  * Adventure Chiptunes - Stealth
+  * RoccoW - Party's Cancelled
+- Sound Effects :
+  * NCSFX
+  * Eccentric Sounds
+  * hopefulsham
+  * nick080989
+
+Visual and Sprites :
+- AxulArt
+- bdragon1727
+
+The rest of the assets is made by r4zz.
+========================================
