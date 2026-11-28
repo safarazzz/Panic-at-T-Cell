@@ -1,3 +1,9 @@
+/*
+ * Saya Faridchi Trianda Safaraz dengan NIM 2506827 mengerjakan Tugas Masa Depan
+ * dalam mata kuliah Desain dan Pemrograman Berorientasi Objek untuk keberkahanNya
+ * maka saya tidak melakukan kecurangan seperti yang telah dispesifikasikan. Aamiin.
+ */
+
 import model.KontrakModelMenu;
 import model.PlayerDAO;
 import presenter.KontrakPresenterMenu;
