@@ -2,9 +2,9 @@ package model;
 
 /**
  * Projectile
- * Objek peluru atau semprotan yang melesat di udara:
- * 1. ANTIBODY : Ditembakkan Minion Penyerang untuk melukai kuman virus.
- * 2. HEAL_ANTIDOTE : Disemprotkan Player Hero / Minion Pemadam untuk meredakan radang pada sel tubuh.
+ * Moving projectile fired in the arena:
+ * 1. ANTIBODY      : Fired by Fighter minions to damage pathogens.
+ * 2. HEAL_ANTIDOTE : Fired by the Player Commander to damage pathogens and heal infected cells.
  */
 public class Projectile extends GameObject {
 
@@ -16,14 +16,14 @@ public class Projectile extends GameObject {
     private Type type;
     private double vx;
     private double vy;
-    private int power; // Nilai damage atau penyembuhan
+    private int power; // Damage or healing strength
     private double lifeTimer;
 
     public Projectile(double startX, double startY, double targetX, double targetY, Type type, int power) {
         super(startX - 5, startY - 5, 12, 12, 340.0);
         this.type = type;
         this.power = power;
-        this.lifeTimer = 1.8; // Masa hidup peluru maksimal 1.8 detik
+        this.lifeTimer = 1.8; // Maximum projectile lifetime in seconds
 
         double dx = targetX - startX;
         double dy = targetY - startY;
@@ -55,10 +55,9 @@ public class Projectile extends GameObject {
             alive = false;
         }
 
-        // Hilang jika keluar batas layar
+        // Deactivate if projectile leaves the arena bounds
         if (x < 10 || x > 950 || y < 60 || y > 670) {
             alive = false;
         }
     }
 }
-

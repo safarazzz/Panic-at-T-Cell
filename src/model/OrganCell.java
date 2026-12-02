@@ -2,10 +2,10 @@ package model;
 
 /**
  * OrganCell
- * Objek sel organ tubuh yang harus dilindungi.
- * Memiliki 3 status: HEALTHY (sehat), INFECTED (terinfeksi racun), DEAD (mati/nekrosis).
- * Mendukung 4 tahapan visual peradangan (Normal, Infeksi, Parah, Sekarat) dan 5 frame animasi kematian.
- * Dilengkapi timer imunitas pasca sembuh untuk mencegah infinite stuck loop dengan virus.
+ * Stationary organ cell that the player and minions must protect.
+ * Has 3 states: HEALTHY, INFECTED, and DEAD (necrosis).
+ * Supports 4 visual damage stages, a 5-frame death animation, post-heal immunity
+ * (to prevent instant re-infection loops), and visual flash timers for attack/heal feedback.
  */
 public class OrganCell extends GameObject {
 
@@ -24,7 +24,7 @@ public class OrganCell extends GameObject {
     private double healFlashTimer;
 
     public OrganCell(double x, double y) {
-        super(x, y, 44, 44, 0); // Ukuran proporsional 44x44
+        super(x, y, 44, 44, 0);
         this.state = State.HEALTHY;
         this.burnTimer = MAX_BURN_TIME;
         this.immunityTimer = 0;
@@ -86,8 +86,8 @@ public class OrganCell extends GameObject {
     }
 
     /**
-     * Mengembalikan indeks frame kematian 0..4 (5 frame animasi kematian).
-     * Setiap frame dimainkan selama 0.12 detik, dan frame terakhir (4) menetap di layar.
+     * Returns the current death animation frame index (0..4 for 5 frames).
+     * Each frame lasts 0.12 seconds, and the final frame (4) remains visible.
      */
     public int getDeathFrameIndex() {
         int idx = (int) (deathTimer / 0.12);
@@ -95,8 +95,8 @@ public class OrganCell extends GameObject {
     }
 
     /**
-     * Kuman menginfeksi sel (hanya jika sedang sehat dan tidak dalam masa kebal imunitas).
-     * Dimulai pada 70% ketahanan (11.2 dari 16.0) agar sel tidak bisa sembuh instan dalam 1 semprotan.
+     * Infects this cell if it is healthy and not currently in post-heal immunity.
+     * Starts at 70% remaining health (11.2 / 16.0) so healing requires sustained effort rather than 1 hit.
      */
     public void infect() {
         if (canBeInfected()) {
@@ -106,13 +106,17 @@ public class OrganCell extends GameObject {
         }
     }
 
-    /**
-     * Kuman yang menempel aktif menyuntikkan racun peradangan tambahan secara bertahap (tidak instan)
-     */
     public void applyToxin(double deltaSeconds) {
+        applyToxin(deltaSeconds, 1.0);
+    }
+
+    /**
+     * Applies continuous toxin damage while an enemy stays latched onto this infected cell.
+     */
+    public void applyToxin(double deltaSeconds, double multiplier) {
         if (state == State.INFECTED) {
-            attackFlashTimer = 0.45; // Aura diserang terus berkedip selama kuman menempel
-            burnTimer -= deltaSeconds * 0.35; // Tambahan racun moderat
+            attackFlashTimer = 0.45; // Keep attack aura pulsing while enemy is attached
+            burnTimer -= deltaSeconds * 0.55 * multiplier;
             if (burnTimer <= 0) {
                 burnTimer = 0;
                 state = State.DEAD;
@@ -122,14 +126,14 @@ public class OrganCell extends GameObject {
     }
 
     /**
-     * Menyembuhkan sel secara instan (dipakai saat mengambil Power-Up Heal All Cells atau reset wave)
-     * @return true jika sebelumnya sel sedang terinfeksi
+     * Instantly cures the cell (used by the HEAL_ALL_CELLS power-up).
+     * @return true if the cell was previously infected
      */
     public boolean cureInstantly() {
         if (state == State.INFECTED) {
             state = State.HEALTHY;
             burnTimer = MAX_BURN_TIME;
-            immunityTimer = 2.2;
+            immunityTimer = 1.2;
             healFlashTimer = 0.75;
             return true;
         }
@@ -137,20 +141,20 @@ public class OrganCell extends GameObject {
     }
 
     /**
-     * Player atau Minion Pemadam menyembuhkan sel dari racun secara bertahap.
-     * Saat sembuh total, sel mendapatkan jeda imunitas 2.2 detik agar kuman tidak langsung menginfeksinya ulang.
-     * @param amount jumlah penyembuhan
-     * @return true jika sel berhasil sembuh total
+     * Gradually heals an infected cell from toxin damage.
+     * Once fully healed, grants a brief 1.2-second immunity window to prevent immediate re-infection loops.
+     * @param amount healing power applied
+     * @return true if the cell becomes completely healthy
      */
     public boolean heal(double amount) {
         if (state != State.INFECTED) return false;
 
-        healFlashTimer = 0.65; // Aura sembuh berkedip
+        healFlashTimer = 0.65;
         burnTimer += (amount / 25.0);
         if (burnTimer >= MAX_BURN_TIME) {
             state = State.HEALTHY;
             burnTimer = MAX_BURN_TIME;
-            immunityTimer = 2.2; // Masa kebal pasca sembuh (mencegah loop stuck)
+            immunityTimer = 1.2;
             return true;
         }
         return false;
@@ -171,7 +175,7 @@ public class OrganCell extends GameObject {
         }
 
         if (state == State.INFECTED) {
-            burnTimer -= deltaSeconds * 0.80; // Pengurangan alami lebih lambat (~14 detik jika dibiarkan)
+            burnTimer -= deltaSeconds * 0.75; // Natural toxin decay (-0.75/sec)
             if (burnTimer <= 0) {
                 burnTimer = 0;
                 state = State.DEAD;

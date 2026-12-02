@@ -44,7 +44,7 @@ public class PauseDialog extends JDialog {
         panel.add(Box.createRigidArea(new Dimension(0, 24)));
 
         // Tombol RESUME
-        JButton btnResume = createMenuButton("LANJUTKAN", MenuView.COLOR_SAGE_KUSAM);
+        JButton btnResume = createMenuButton("RESUME", MenuView.COLOR_SAGE_KUSAM);
         btnResume.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {

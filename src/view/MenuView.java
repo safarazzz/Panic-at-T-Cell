@@ -515,7 +515,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     public void showWarning(String message) {
-        JOptionPane.showMessageDialog(this, message, "Peringatan", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "Warning", JOptionPane.WARNING_MESSAGE);
     }
 
     public void showMessage(String message, String title) {

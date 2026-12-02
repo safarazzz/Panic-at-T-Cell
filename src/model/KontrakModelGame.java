@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * KontrakModelGame
- * Interface kontrak untuk Model pada modul Gameplay (diimplementasikan oleh GameState).
+ * Contract interface for the Gameplay Model layer (implemented by GameState).
  */
 public interface KontrakModelGame {
     Player getPlayer();
@@ -12,10 +12,13 @@ public interface KontrakModelGame {
     int getCurrentScore();
     void addScore(int points);
     int getCurrentFire();
+    int getEffectiveFire();
     void addFire(int bonus);
+    void addTemporaryFire(int bonus);
     int getWaveNumber();
+    int getMaxWavesForLevel();
 
-    // Sistem Kapasitas Peluru (Fire) & Reload 2.5 Detik
+    // Ammo capacity (fire) and 2.5-second reload system
     int getCurrentAmmo();
     int getMaxAmmo();
     boolean isReloading();
@@ -52,7 +55,7 @@ public interface KontrakModelGame {
     double getWaveClearDelay();
     void setWaveClearDelay(double waveClearDelay);
 
-    // Jeda Istirahat 2 Detik Awal Wave
+    // 2-second preparation rest at the start of each wave
     boolean isWaveStarting();
     void setWaveStarting(boolean waveStarting);
     double getWaveStartDelay();
@@ -67,4 +70,5 @@ public interface KontrakModelGame {
 
     void nextWave();
     void nextLevel();
+    void initGameWorld();
 }

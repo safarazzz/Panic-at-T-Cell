@@ -6,20 +6,22 @@ import java.util.Random;
 
 /**
  * GameState
- * Menyimpan seluruh data dan status permainan yang sedang berjalan:
- * - Entitas: PlayerHero, OrganCell, MinionHealer, MinionFighter, Bacteria, Projectile, Potion.
- * - Statistik: Level (achievement), Total Skor (destroyer), Kapasitas Peluru (fire), Wave.
- * - Sistem Reload 2.5 detik, Jeda Istirahat Wave 2 detik, dan Reset Wave (kecuali drop potion).
+ * Holds all active game world state and statistics:
+ * - Entities: PlayerHero, OrganCell, MinionHealer, MinionFighter, Bacteria, Projectile, Potion.
+ * - Stats: Level (achievement), Total Score (destroyer), Ammo Capacity (fire), Wave.
+ * - Mechanics: 2.5-second reload, 2-second wave preparation rest, shared 3-second minion spawn cooldown,
+ *   and Minimum Distance Scatter placement for organ cells.
  */
 public class GameState implements KontrakModelGame {
 
     private final Player player;
     private int currentLevel;
     private int currentScore;
-    private int currentFire; // Berfungsi sebagai kapasitas maksimal peluru (magazine)
+    private int currentFire;        // Permanent ammo capacity & fighter damage (persisted to DB)
+    private int temporaryFireBonus; // Temporary per-wave bonus from Green Orbs (not persisted to DB)
     private int currentAmmo;
     private double reloadTimer;
-    public static final double RELOAD_DURATION = 2.5; // Reload 2.5 detik saat peluru habis
+    public static final double RELOAD_DURATION = 2.5; // Reload duration in seconds when ammo reaches 0
 
     private int waveNumber;
 
@@ -37,7 +39,7 @@ public class GameState implements KontrakModelGame {
     private int enemiesToSpawn;
     private int enemiesSpawned;
 
-    // Cooldown tombol spawn minion (3.0 detik)
+    // Shared minion spawn cooldown (3.0 seconds)
     private double healerSpawnCooldown;
     private double fighterSpawnCooldown;
     public static final double COOLDOWN_MAX = 3.0;
@@ -46,7 +48,7 @@ public class GameState implements KontrakModelGame {
     private boolean waveCleared;
     private double waveClearDelay;
 
-    // Jeda istirahat 2 detik di awal setiap wave (termasuk wave 1)
+    // 2-second preparation rest at the beginning of every wave (including wave 1)
     private boolean waveStarting;
     private double waveStartDelay;
     public static final double WAVE_REST_DURATION = 2.0;
@@ -56,6 +58,7 @@ public class GameState implements KontrakModelGame {
         this.currentLevel = Math.max(1, player.getAchievement());
         this.currentScore = player.getDestroyer();
         this.currentFire = Math.max(10, player.getFire());
+        this.temporaryFireBonus = 0;
         this.currentAmmo = this.currentFire;
         this.reloadTimer = 0;
         this.waveNumber = 1;
@@ -82,26 +85,27 @@ public class GameState implements KontrakModelGame {
 
         this.healerSpawnCooldown = 0;
         this.fighterSpawnCooldown = 0;
+        this.temporaryFireBonus = 0;
         this.currentAmmo = this.currentFire;
         this.reloadTimer = 0;
         this.gameOver = false;
         this.waveCleared = false;
         this.waveClearDelay = 0;
 
-        // Spawn 1 healer dan 1 fighter awal
+        // Spawn 1 initial Healer and 1 initial Fighter near the Lymph Core
         healers.add(new MinionHealer(450, 390));
         fighters.add(new MinionFighter(510, 390));
 
-        // Generate OrganCell acak sesuai level
+        // Scatter organ cells randomly based on current level
         generateRandomCells();
 
-        // Siapkan wave pertama (dengan jeda istirahat 2 detik)
+        // Prepare Wave 1 with a 2-second rest
         prepareWave();
     }
 
     /**
-     * Algoritma Minimum Distance Scatter:
-     * Menyebarkan sel tubuh secara acak tanpa menumpuk dan tidak menutupi bunker tengah.
+     * Minimum Distance Scatter algorithm:
+     * Places organ cells randomly across the arena without overlapping each other or the central bunker.
      */
     public void generateRandomCells() {
         cells.clear();
@@ -139,22 +143,50 @@ public class GameState implements KontrakModelGame {
         }
     }
 
+    @Override
+    public int getMaxWavesForLevel() {
+        if (currentLevel <= 3) return 1; // Level 1-3: 1 wave
+        if (currentLevel <= 5) return 2; // Level 4-5: 2 waves
+        return 3;                        // Level > 5: 3 waves
+    }
+
     public void prepareWave() {
-        this.enemiesToSpawn = 5 + (currentLevel * 2) + (waveNumber * 2);
+        // Wave 1 is fast, Wave 2 is 1.5x longer than Wave 1, Wave 3 is 2x Wave 1
+        int wave1Enemies = 4 + Math.min(4, currentLevel);
+        if (waveNumber == 1) {
+            this.enemiesToSpawn = wave1Enemies;
+        } else if (waveNumber == 2) {
+            this.enemiesToSpawn = (int) Math.round(wave1Enemies * 1.5);
+        } else {
+            this.enemiesToSpawn = wave1Enemies * 2;
+        }
         this.enemiesSpawned = 0;
-        this.spawnInterval = Math.max(2.0, 4.5 - (currentLevel * 0.25));
-        this.spawnTimer = 0.8;
+        this.spawnInterval = Math.max(1.8, 2.8 - (currentLevel * 0.12));
+        this.spawnTimer = 0.6;
         this.waveCleared = false;
 
-        // Beri player istirahat 2 detik sebelum musuh wave ini mulai muncul
+        // Give the player a 2-second rest before wave enemies start spawning
         this.waveStarting = true;
         this.waveStartDelay = WAVE_REST_DURATION;
     }
 
     /**
-     * Reset seluruh entitas & status arena saat memulai wave baru, KECUALI drop potion/power-up.
+     * Lightweight transition between waves within the same level (player rest period):
+     * - Keeps all minions, player position, organ cells, and dropped power-ups intact.
+     * - Clears remaining projectiles/enemies, expires temporary wave buffs, and refills ammo.
      */
-    private void resetForNewWave() {
+    private void prepareForNextWaveRest() {
+        bacteriaList.clear();
+        projectiles.clear();
+        this.temporaryFireBonus = 0;
+        this.currentAmmo = this.currentFire;
+        this.reloadTimer = 0;
+    }
+
+    /**
+     * Full stage reset when advancing to the next level (except floor power-ups).
+     */
+    private void resetForNewLevel() {
         if (hero != null) {
             hero.setX(480);
             hero.setY(420);
@@ -171,18 +203,17 @@ public class GameState implements KontrakModelGame {
 
         this.healerSpawnCooldown = 0;
         this.fighterSpawnCooldown = 0;
+        this.temporaryFireBonus = 0;
         this.currentAmmo = this.currentFire;
         this.reloadTimer = 0;
 
-        // Reset seluruh sel organ: ditempatkan acak ulang dan semua kembali sehat
         generateRandomCells();
     }
 
     @Override
     public void nextWave() {
         waveNumber++;
-        currentLevel++; // Naikkan achievement setiap kali berhasil menembus wave berikutnya
-        resetForNewWave();
+        prepareForNextWaveRest();
         prepareWave();
     }
 
@@ -190,12 +221,12 @@ public class GameState implements KontrakModelGame {
     public void nextLevel() {
         currentLevel++;
         waveNumber = 1;
-        resetForNewWave();
+        resetForNewLevel();
         prepareWave();
     }
 
     // ==========================================
-    // SISTEM AMUNISI (FIRE) & RELOAD 2.5 DETIK
+    // AMMO (FIRE) & 2.5-SECOND RELOAD SYSTEM
     // ==========================================
 
     @Override
@@ -205,7 +236,7 @@ public class GameState implements KontrakModelGame {
 
     @Override
     public int getMaxAmmo() {
-        return currentFire;
+        return currentFire + temporaryFireBonus;
     }
 
     @Override
@@ -235,7 +266,7 @@ public class GameState implements KontrakModelGame {
 
     @Override
     public void startReload() {
-        if (reloadTimer <= 0 && currentAmmo < currentFire) {
+        if (reloadTimer <= 0 && currentAmmo < getMaxAmmo()) {
             reloadTimer = RELOAD_DURATION;
         }
     }
@@ -246,7 +277,7 @@ public class GameState implements KontrakModelGame {
             reloadTimer -= deltaSeconds;
             if (reloadTimer <= 0) {
                 reloadTimer = 0;
-                currentAmmo = currentFire;
+                currentAmmo = getMaxAmmo();
             }
         }
     }
@@ -260,11 +291,18 @@ public class GameState implements KontrakModelGame {
     @Override public int getCurrentScore() { return currentScore; }
     @Override public void addScore(int points) { this.currentScore += points; }
     @Override public int getCurrentFire() { return currentFire; }
+    @Override public int getEffectiveFire() { return currentFire + temporaryFireBonus; }
 
     @Override
     public void addFire(int bonus) {
         this.currentFire += bonus;
-        this.currentAmmo = Math.min(this.currentFire, this.currentAmmo + bonus);
+        this.currentAmmo = Math.min(getMaxAmmo(), this.currentAmmo + bonus);
+    }
+
+    @Override
+    public void addTemporaryFire(int bonus) {
+        this.temporaryFireBonus += bonus;
+        this.currentAmmo = Math.min(getMaxAmmo(), this.currentAmmo + bonus);
     }
 
     @Override public int getWaveNumber() { return waveNumber; }
@@ -288,7 +326,9 @@ public class GameState implements KontrakModelGame {
     public void triggerHealerSpawn() {
         if (canSpawnHealer()) {
             healers.add(new MinionHealer(bunker.getCenterX() - 15, bunker.getCenterY() + 10));
+            // Shared cooldown: Lymph Core can only spawn 1 minion at a time
             healerSpawnCooldown = COOLDOWN_MAX;
+            fighterSpawnCooldown = COOLDOWN_MAX;
         }
     }
 
@@ -296,6 +336,8 @@ public class GameState implements KontrakModelGame {
     public void triggerFighterSpawn() {
         if (canSpawnFighter()) {
             fighters.add(new MinionFighter(bunker.getCenterX() + 15, bunker.getCenterY() + 10));
+            // Shared cooldown: Lymph Core can only spawn 1 minion at a time
+            healerSpawnCooldown = COOLDOWN_MAX;
             fighterSpawnCooldown = COOLDOWN_MAX;
         }
     }

@@ -118,7 +118,7 @@ public class SettingsDialog extends JDialog {
             }
         });
 
-        JCheckBox chkMute = new JCheckBox("Mute Semua Suara", sm.isMuted());
+        JCheckBox chkMute = new JCheckBox("Mute All Audio", sm.isMuted());
         chkMute.setBackground(new Color(0x35, 0x22, 0x27));
         chkMute.setForeground(MenuView.COLOR_TEXT);
         chkMute.setFont(MenuView.fontNormal != null ? MenuView.fontNormal.deriveFont(12.5f) : new Font("SansSerif", Font.PLAIN, 12));
@@ -148,8 +148,8 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(volumeBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // 3. SUBJUDUL PANDUAN (RATA TENGAH)
-        JLabel lblGuideTitle = new JLabel("PANDUAN", SwingConstants.CENTER);
+        // 3. SUBJUDUL GUIDE (RATA TENGAH)
+        JLabel lblGuideTitle = new JLabel("GUIDE", SwingConstants.CENTER);
         lblGuideTitle.setFont(MenuView.fontHud != null ? MenuView.fontHud.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
         lblGuideTitle.setForeground(MenuView.COLOR_TEXT);
         lblGuideTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -161,14 +161,14 @@ public class SettingsDialog extends JDialog {
         guideBox.setBackground(new Color(0x35, 0x22, 0x27));
         guideBox.setBorder(new EmptyBorder(8, 15, 8, 15));
 
-        guideBox.add(createShortLabel("• Lindungi seluruh sel tubuh dari racun bakteri."));
-        guideBox.add(createShortLabel("• Sembuhkan sel terinfeksi sebelum sel mati nekrosis."));
-        guideBox.add(createShortLabel("• Basmi bakteri dan ambil kapsul penguat serangan."));
+        guideBox.add(createShortLabel("• Protect all organ cells from bacterial toxins."));
+        guideBox.add(createShortLabel("• Heal infected cells before they suffer necrosis."));
+        guideBox.add(createShortLabel("• Eliminate enemies and collect power-up capsules."));
         contentPanel.add(guideBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // 4. SUBJUDUL KONTROL (RATA TENGAH)
-        JLabel lblControlTitle = new JLabel("KONTROL", SwingConstants.CENTER);
+        // 4. SUBJUDUL CONTROLS (RATA TENGAH)
+        JLabel lblControlTitle = new JLabel("CONTROLS", SwingConstants.CENTER);
         lblControlTitle.setFont(MenuView.fontHud != null ? MenuView.fontHud.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
         lblControlTitle.setForeground(MenuView.COLOR_TEXT);
         lblControlTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -179,17 +179,17 @@ public class SettingsDialog extends JDialog {
         controlBox.setBackground(new Color(0x35, 0x22, 0x27));
         controlBox.setBorder(new EmptyBorder(8, 15, 8, 15));
 
-        addControlRow(controlBox, "W A S D", "Gerak Komandan");
-        addControlRow(controlBox, "Tombol Q", "Minion Pemadam");
-        addControlRow(controlBox, "Tombol E", "Minion Penyerang");
-        addControlRow(controlBox, "Klik Mouse", "Semprot Penawar");
-        addControlRow(controlBox, "Tombol R", "Reload Peluru");
+        addControlRow(controlBox, "W A S D", "Move Commander");
+        addControlRow(controlBox, "Q Key", "Healer Minion");
+        addControlRow(controlBox, "E Key", "Fighter Minion");
+        addControlRow(controlBox, "Left Click", "Shoot / Heal");
+        addControlRow(controlBox, "R Key", "Reload Ammo");
         addControlRow(controlBox, "ESC / SPACE", "Pause & Settings");
 
         contentPanel.add(controlBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 16)));
 
-        // 5. TOMBOL CREDITS & TUTUP
+        // 5. TOMBOL CREDITS & CLOSE
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         buttonRow.setBackground(MenuView.COLOR_BG);
 
@@ -203,7 +203,7 @@ public class SettingsDialog extends JDialog {
             }
         });
 
-        JButton btnClose = createActionButton("TUTUP", MenuView.COLOR_SAGE_KUSAM);
+        JButton btnClose = createActionButton("CLOSE", MenuView.COLOR_SAGE_KUSAM);
         btnClose.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -246,7 +246,7 @@ public class SettingsDialog extends JDialog {
     private JPanel createCreditsPanel(SoundManager sm) {
         BufferedImage sprAttacker = loadSprite("assets/images/character/minion_attacker.png");
         BufferedImage sprHealer   = loadSprite("assets/images/character/minion_pemadam.png");
-        BufferedImage sprEnemy    = loadSprite("assets/images/character/enemy.png");
+        BufferedImage sprEnemy    = loadSprite("assets/images/character/enemy/normal.png");
 
         // Siapkan posisi acak di area pinggir/sekitar panel Credits agar ramai tanpa menutupi teks
         List<CreditDecoSprite> decos = new ArrayList<>();
@@ -339,11 +339,11 @@ public class SettingsDialog extends JDialog {
         creditsPanel.add(Box.createVerticalGlue());
         creditsPanel.add(Box.createRigidArea(new Dimension(0, 18)));
 
-        // Tombol KEMBALI & TUTUP
+        // Tombol BACK & CLOSE
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         buttonRow.setBackground(MenuView.COLOR_BG);
 
-        JButton btnBack = createActionButton("KEMBALI", MenuView.COLOR_ABU_KHAKI);
+        JButton btnBack = createActionButton("BACK", MenuView.COLOR_ABU_KHAKI);
         btnBack.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -353,7 +353,7 @@ public class SettingsDialog extends JDialog {
             }
         });
 
-        JButton btnClose = createActionButton("TUTUP", MenuView.COLOR_SAGE_KUSAM);
+        JButton btnClose = createActionButton("CLOSE", MenuView.COLOR_SAGE_KUSAM);
         btnClose.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {

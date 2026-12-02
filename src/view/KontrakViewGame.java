@@ -10,6 +10,7 @@ import java.awt.event.MouseListener;
  */
 public interface KontrakViewGame {
     void setPresenterListeners(KeyListener keyListener, MouseListener mouseListener);
+    void setGameOverActions(Runnable onRetry, Runnable onBackToMenu);
     void requestFocusOnCanvas();
     void updateView(GameViewState renderState);
     void showPauseMenu(Runnable onResume, Runnable onSaveAndQuit);

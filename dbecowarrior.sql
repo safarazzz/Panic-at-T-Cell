@@ -1,18 +1,18 @@
 -- ========================================================
 -- Database: dbecowarrior
--- Proyek: Tugas Masa Depan (TMD) DPBO - Bio-Immunity War
+-- Project: Tugas Masa Depan (TMD) DPBO - Panic at T-Cell!
 -- ========================================================
 
 CREATE DATABASE IF NOT EXISTS dbecowarrior;
 USE dbecowarrior;
 
 -- --------------------------------------------------------
--- Tabel: tachievement
--- Catatan Pemetaan Atribut Sesuai Spesifikasi Tugas:
--- 1. username    : Nama agen / pemain (Primary Key)
--- 2. achievement : Level terakhir yang berhasil dicapai pemain
--- 3. destroyer   : Total skor akhir pemain (Kalkulasi Skor: (Kills * fire) + (Healed * 100) + (Level * 200))
--- 4. fire        : Firepower / Daya serang (Attack Power dasar & peningkatan dari potion)
+-- Table: tachievement
+-- Column mapping according to the assignment specification:
+-- 1. username    : Agent / player name (Primary Key)
+-- 2. achievement : Highest level reached by the player
+-- 3. destroyer   : Total accumulated player score
+-- 4. fire        : Player ammo capacity & fighter minion attack power
 -- --------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS tachievement (
@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS tachievement (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
--- Seed Awal (5 Data Pemain Bertema Bio-Immunity)
--- Terurut berdasarkan achievement (Level) & destroyer (Total Skor)
+-- Initial Seed Data (5 Bio-Immunity themed player records)
+-- Ordered by achievement (Level) and destroyer (Total Score)
 -- --------------------------------------------------------
 
 INSERT INTO tachievement (username, achievement, destroyer, fire) VALUES

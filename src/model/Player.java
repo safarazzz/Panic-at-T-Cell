@@ -2,14 +2,14 @@ package model;
 
 /**
  * Player
- * Entitas model yang merepresentasikan data pemain dari tabel tachievement.
- * Menerapkan prinsip Enkapsulasi (data hiding) dengan atribut private dan getter/setter.
- * 
- * Pemetaan Atribut Sesuai Kesepakatan:
- * - username    : Nama agen sel imun (Primary Key)
- * - achievement : Level/wave tertinggi yang dicapai pemain
- * - destroyer   : Total skor akhir pemain
- * - fire        : Kapasitas peluru player & attack power minion penyerang (dapat ditambah via power-up)
+ * Model entity representing a player record from the tachievement table.
+ * Applies Encapsulation (private fields with public getters and setters).
+ *
+ * Attribute mapping:
+ * - username    : Immune agent name (Primary Key)
+ * - achievement : Highest level reached by the player
+ * - destroyer   : Total accumulated score
+ * - fire        : Player ammo capacity & fighter minion attack power (upgradeable via power-ups)
  */
 public class Player {
     private String username;
@@ -17,7 +17,7 @@ public class Player {
     private int destroyer;
     private int fire;
 
-    // Konstruktor default
+    // Default constructor
     public Player() {
         this.username = "";
         this.achievement = 1;
@@ -25,7 +25,7 @@ public class Player {
         this.fire = 10;
     }
 
-    // Konstruktor parameter lengkap
+    // Full parameterized constructor
     public Player(String username, int achievement, int destroyer, int fire) {
         this.username = username;
         this.achievement = achievement;
@@ -33,7 +33,7 @@ public class Player {
         this.fire = fire;
     }
 
-    // Getter dan Setter
+    // Getters and Setters
     public String getUsername() {
         return username;
     }
@@ -76,4 +76,3 @@ public class Player {
                 '}';
     }
 }
-

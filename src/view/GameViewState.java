@@ -17,6 +17,7 @@ public class GameViewState {
 
     public static class HeroRender {
         public boolean alive;
+        public boolean moving;
         public double x, y;
         public int width, height;
         public String facing; // "DOWN", "UP", "LEFT", "RIGHT"
@@ -42,11 +43,17 @@ public class GameViewState {
 
     public static class EntityRender {
         public double x, y;
+        public boolean acting;
+        public double targetX, targetY;
     }
 
     public static class EnemyRender {
         public double x, y, centerX;
+        public int width, height;
         public int hp, maxHp;
+        public String type; // "NORMAL", "SWIFT", "TANK"
+        public boolean hitFlashing;
+        public boolean attacking;
     }
 
     public static class ProjectileRender {
@@ -54,10 +61,18 @@ public class GameViewState {
         public boolean antibody;
     }
 
+    public static class FloatingTextRender {
+        public double x, y;
+        public String text;
+        public float alpha;
+        public int r, g, b;
+    }
+
     // HUD & Status
     public String playerUsername = "";
     public int currentLevel = 1;
     public int waveNumber = 1;
+    public int maxWaves = 1;
     public int currentScore = 0;
     public int currentFire = 10;
 
@@ -81,6 +96,18 @@ public class GameViewState {
     public boolean waveStarting = false;
     public double waveStartDelay = 0;
 
+    // Efek Aktivasi Power-Up HEAL_ALL_CELLS (Screen Flash & Shockwave)
+    public float healFlashAlpha = 0f;
+    public boolean healWaveActive = false;
+    public double healWaveX = 0;
+    public double healWaveY = 0;
+    public double healWaveRadius = 0;
+    public float healWaveAlpha = 0f;
+
+    // Efek Spawn Ripple Lymph Core
+    public boolean bunkerRippleActive = false;
+    public double bunkerRippleProgress = 0; // 0.0 -> 1.0
+
     // Entitas Render
     public BunkerRender bunker;
     public HeroRender hero;
@@ -90,4 +117,5 @@ public class GameViewState {
     public final List<EntityRender> fighters = new ArrayList<>();
     public final List<EnemyRender> enemies = new ArrayList<>();
     public final List<ProjectileRender> projectiles = new ArrayList<>();
+    public final List<FloatingTextRender> floatingTexts = new ArrayList<>();
 }

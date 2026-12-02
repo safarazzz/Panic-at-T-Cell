@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * KontrakModelMenu
- * Interface kontrak untuk Model pada modul Menu & Leaderboard (diimplementasikan oleh PlayerDAO).
+ * Contract interface for the Menu & Leaderboard Model layer (implemented by PlayerDAO).
  */
 public interface KontrakModelMenu {
     List<Player> getAllPlayers();
@@ -12,4 +12,3 @@ public interface KontrakModelMenu {
     boolean insertPlayer(String username);
     boolean updateGameResult(String username, int sessionLevel, int sessionScore, int sessionFire);
 }
-

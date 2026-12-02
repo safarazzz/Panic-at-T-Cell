@@ -2,11 +2,10 @@ package presenter;
 
 /**
  * KontrakPresenterGame
- * Interface kontrak untuk Presenter pada modul Gameplay (diimplementasikan oleh GamePresenter).
+ * Contract interface for the Gameplay Presenter layer (implemented by GamePresenter).
  */
 public interface KontrakPresenterGame {
     void start();
     void stop();
     void saveProgressToDatabase();
 }
-

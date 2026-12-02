@@ -30,6 +30,32 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
     private volatile boolean paused;
     private final Random rand;
     private double walkSoundTimer = 0;
+    private double healFlashTimer = 0;
+    private static final double HEAL_FLASH_DURATION = 0.55;
+    private double healWaveX = 0;
+    private double healWaveY = 0;
+    private double bunkerRippleTimer = 0;
+    private static final double BUNKER_RIPPLE_DURATION = 0.45;
+    private final java.util.List<FloatingText> floatingTexts = new java.util.ArrayList<>();
+
+    private static class FloatingText {
+        double x, y;
+        final String text;
+        double life;
+        final double maxLife;
+        final int r, g, b;
+
+        FloatingText(double x, double y, String text, double maxLife, int r, int g, int b) {
+            this.x = x;
+            this.y = y;
+            this.text = text;
+            this.life = maxLife;
+            this.maxLife = maxLife;
+            this.r = r;
+            this.g = g;
+            this.b = b;
+        }
+    }
 
     public GamePresenter(KontrakViewGame view, KontrakModelGame state, KontrakModelMenu playerDAO, Runnable onGameOverOrExit) {
         this.view = view;
@@ -39,6 +65,32 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         this.rand = new Random();
 
         this.view.setPresenterListeners(this, this);
+        this.view.setGameOverActions(
+            new Runnable() {
+                @Override
+                public void run() {
+                    SoundManager.getInstance().playUserClick();
+                    retry();
+                }
+            },
+            new Runnable() {
+                @Override
+                public void run() {
+                    SoundManager.getInstance().playUserClick();
+                    stop();
+                }
+            }
+        );
+    }
+
+    public void retry() {
+        floatingTexts.clear();
+        healFlashTimer = 0;
+        walkSoundTimer = 0;
+        paused = false;
+        state.initGameWorld();
+        SoundManager.getInstance().playInGameBGM();
+        view.requestFocusOnCanvas();
     }
 
     @Override
@@ -127,6 +179,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         rs.playerUsername = state.getPlayer().getUsername();
         rs.currentLevel = state.getCurrentLevel();
         rs.waveNumber = state.getWaveNumber();
+        rs.maxWaves = state.getMaxWavesForLevel();
         rs.currentScore = state.getCurrentScore();
         rs.currentFire = state.getCurrentFire();
 
@@ -149,6 +202,21 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         rs.waveStarting = state.isWaveStarting();
         rs.waveStartDelay = state.getWaveStartDelay();
 
+        if (healFlashTimer > 0) {
+            double progress = healFlashTimer / HEAL_FLASH_DURATION; // 1.0 -> 0.0
+            rs.healFlashAlpha = (float) Math.max(0.0, Math.min(0.15, progress * 0.15));
+            rs.healWaveActive = true;
+            rs.healWaveX = healWaveX;
+            rs.healWaveY = healWaveY;
+            rs.healWaveRadius = (1.0 - progress) * 520.0;
+            rs.healWaveAlpha = (float) Math.max(0.0, Math.min(1.0, progress));
+        }
+
+        if (bunkerRippleTimer > 0) {
+            rs.bunkerRippleActive = true;
+            rs.bunkerRippleProgress = 1.0 - (bunkerRippleTimer / BUNKER_RIPPLE_DURATION);
+        }
+
         BunkerCore b = state.getBunker();
         if (b != null) {
             GameViewState.BunkerRender br = new GameViewState.BunkerRender();
@@ -165,6 +233,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         if (h != null) {
             GameViewState.HeroRender hr = new GameViewState.HeroRender();
             hr.alive = h.isAlive();
+            hr.moving = h.isMoving();
             hr.x = h.getX();
             hr.y = h.getY();
             hr.width = h.getWidth();
@@ -205,6 +274,12 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 GameViewState.EntityRender er = new GameViewState.EntityRender();
                 er.x = healer.getX();
                 er.y = healer.getY();
+                OrganCell target = healer.getCurrentTarget();
+                if (target != null && target.isAlive() && target.isInfected() && healer.distanceTo(target) <= 48.0) {
+                    er.acting = true;
+                    er.targetX = target.getCenterX();
+                    er.targetY = target.getCenterY();
+                }
                 rs.healers.add(er);
             }
         }
@@ -224,8 +299,13 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 er.x = bac.getX();
                 er.y = bac.getY();
                 er.centerX = bac.getCenterX();
+                er.width = bac.getWidth();
+                er.height = bac.getHeight();
                 er.hp = bac.getHp();
                 er.maxHp = bac.getMaxHp();
+                er.type = bac.getType().name();
+                er.hitFlashing = bac.isHitFlashing();
+                er.attacking = bac.isAttacking();
                 rs.enemies.add(er);
             }
         }
@@ -240,6 +320,18 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
+        for (FloatingText ft : floatingTexts) {
+            GameViewState.FloatingTextRender ftr = new GameViewState.FloatingTextRender();
+            ftr.x = ft.x;
+            ftr.y = ft.y;
+            ftr.text = ft.text;
+            ftr.alpha = (float) Math.max(0.0, Math.min(1.0, ft.life / ft.maxLife));
+            ftr.r = ft.r;
+            ftr.g = ft.g;
+            ftr.b = ft.b;
+            rs.floatingTexts.add(ftr);
+        }
+
         return rs;
     }
 
@@ -251,9 +343,18 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             return;
         }
 
-        // 1. Update Cooldown Spawner & Timer Reload Peluru (2.5s)
+        // 1. Update Cooldown Spawner, Timer Reload Peluru (2.5s), Efek Flash, & Teks Melayang
         state.updateCooldowns(deltaSeconds);
         state.updateReload(deltaSeconds);
+        updateFloatingTexts(deltaSeconds);
+        if (healFlashTimer > 0) {
+            healFlashTimer -= deltaSeconds;
+            if (healFlashTimer < 0) healFlashTimer = 0;
+        }
+        if (bunkerRippleTimer > 0) {
+            bunkerRippleTimer -= deltaSeconds;
+            if (bunkerRippleTimer < 0) bunkerRippleTimer = 0;
+        }
 
         // 2. Update Hero Pemain & Pengambilan Potion / Power-Up
         PlayerHero hero = state.getHero();
@@ -277,6 +378,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                         state.addFire(2); // Tambah kapasitas peluru (fire) permanen
                         state.addScore(100);
                         SoundManager.getInstance().playPowerUpOrbsOrBattery();
+                        addFloatingText(pot.getCenterX(), pot.getY() - 6, "+2 AMMO CAPACITY!", 0xD4, 0xB4, 0x83);
                     } else if (pot.getType() == Potion.Type.HEAL_ALL_CELLS) {
                         // Power-Up: Sembuhkan seluruh sel yang sedang terinfeksi pada wave saat ini
                         int curedCount = 0;
@@ -290,10 +392,15 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                         if (curedCount > 0) {
                             SoundManager.getInstance().playCellHealed();
                         }
+                        healFlashTimer = HEAL_FLASH_DURATION;
+                        healWaveX = pot.getCenterX();
+                        healWaveY = pot.getCenterY();
+                        addFloatingText(pot.getCenterX(), pot.getY() - 6, "ALL CELLS HEALED!", 0x00, 0xE6, 0x76);
                     } else {
-                        state.addFire(3);
+                        state.addTemporaryFire(4); // Tambah +4 peluru & damage sementara untuk wave ini (tidak masuk DB)
                         state.addScore(50);
                         SoundManager.getInstance().playPowerUpOrbsOrBattery();
+                        addFloatingText(pot.getCenterX(), pot.getY() - 6, "+4 TEMP AMMO & DMG!", 0x9C, 0xE6, 0xA0);
                     }
                 }
             }
@@ -362,7 +469,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         // 7. Update AI Minion Pemadam (Healer)
         for (MinionHealer healer : state.getHealers()) {
             if (healer.isAlive()) {
-                int healResult = healer.updateAI(deltaSeconds, cells, state.getBunker());
+                int healResult = healer.updateAI(deltaSeconds, cells, state.getHealers(), state.getBunker());
                 if (healResult > 0) {
                     SoundManager.getInstance().playMinionHealCell();
                 }
@@ -375,7 +482,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         // 8. Update AI Minion Penyerang (Fighter)
         for (MinionFighter fighter : state.getFighters()) {
             if (fighter.isAlive()) {
-                Projectile bullet = fighter.updateAI(deltaSeconds, state.getBacteriaList(), state.getBunker(), state.getCurrentFire());
+                Projectile bullet = fighter.updateAI(deltaSeconds, state.getBacteriaList(), state.getFighters(), state.getBunker(), state.getEffectiveFire());
                 if (bullet != null) {
                     state.getProjectiles().add(bullet);
                     SoundManager.getInstance().playMinionShoot();
@@ -424,7 +531,21 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             case 3: sx = 20; sy = rand.nextInt(550) + 80; break;
         }
 
-        state.getBacteriaList().add(new Bacteria(sx, sy, state.getCurrentLevel()));
+        int roll = rand.nextInt(100);
+        Bacteria.Type enemyType;
+        if (state.getCurrentLevel() == 1) {
+            // Level 1: dominan Normal & Swift, sesekali Tank
+            if (roll < 65) enemyType = Bacteria.Type.NORMAL;
+            else if (roll < 90) enemyType = Bacteria.Type.SWIFT;
+            else enemyType = Bacteria.Type.TANK;
+        } else {
+            // Level 2+: variasi lebih seimbang
+            if (roll < 45) enemyType = Bacteria.Type.NORMAL;
+            else if (roll < 75) enemyType = Bacteria.Type.SWIFT;
+            else enemyType = Bacteria.Type.TANK;
+        }
+
+        state.getBacteriaList().add(new Bacteria(sx, sy, state.getCurrentLevel(), enemyType));
         SoundManager.getInstance().playEnemySpawn();
     }
 
@@ -531,6 +652,22 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         }
     }
 
+    private void addFloatingText(double x, double y, String text, int r, int g, int b) {
+        floatingTexts.add(new FloatingText(x, y, text, 1.7, r, g, b));
+    }
+
+    private void updateFloatingTexts(double deltaSeconds) {
+        java.util.Iterator<FloatingText> it = floatingTexts.iterator();
+        while (it.hasNext()) {
+            FloatingText ft = it.next();
+            ft.y -= 26.0 * deltaSeconds; // Melayang ke atas pelan
+            ft.life -= deltaSeconds;
+            if (ft.life <= 0) {
+                it.remove();
+            }
+        }
+    }
+
     private void cleanupDeadEntities() {
         state.getBacteriaList().removeIf(b -> !b.isAlive());
         state.getProjectiles().removeIf(p -> !p.isAlive());
@@ -544,7 +681,6 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         int finalScore = state.getCurrentScore();
         int finalFire = state.getCurrentFire();
 
-        System.out.println("[DB] Menyimpan progress untuk " + username + " -> Level: " + finalLevel + ", Skor: " + finalScore + ", Fire: " + finalFire);
         playerDAO.updateGameResult(username, finalLevel, finalScore, finalFire);
     }
 
@@ -582,6 +718,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         if (code == KeyEvent.VK_Q || code == KeyEvent.VK_1 || code == KeyEvent.VK_NUMPAD1) {
             if (state.canSpawnHealer()) {
                 state.triggerHealerSpawn();
+                bunkerRippleTimer = BUNKER_RIPPLE_DURATION;
                 SoundManager.getInstance().playSpawnMinionHealer();
             }
         }
@@ -590,6 +727,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         if (code == KeyEvent.VK_E || code == KeyEvent.VK_2 || code == KeyEvent.VK_NUMPAD2) {
             if (state.canSpawnFighter()) {
                 state.triggerFighterSpawn();
+                bunkerRippleTimer = BUNKER_RIPPLE_DURATION;
                 SoundManager.getInstance().playSpawnMinionAttacker();
             }
         }
@@ -625,14 +763,17 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
     // ==========================================
 
     @Override
-    public void mouseClicked(MouseEvent e) {
+    public void mouseClicked(MouseEvent e) {}
+
+    @Override
+    public void mousePressed(MouseEvent e) {
         view.requestFocusOnCanvas();
         if (paused) return;
 
         // Jika wave sudah bersih, klik layar untuk memulai wave / level berikutnya
         if (state.isWaveCleared() && !state.isGameOver()) {
             SoundManager.getInstance().playUserClick();
-            if (state.getWaveNumber() >= 3) {
+            if (state.getWaveNumber() >= state.getMaxWavesForLevel()) {
                 state.nextLevel();
                 state.addScore(500);
             } else {
@@ -644,11 +785,12 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
 
         PlayerHero hero = state.getHero();
         if (hero != null && hero.isAlive() && hero.canShoot() && state.canShootAmmo() && !state.isGameOver()) {
+            int tempBonus = state.getEffectiveFire() - state.getCurrentFire();
             Projectile spray = new Projectile(
                 hero.getCenterX(), hero.getCenterY(),
                 e.getX(), e.getY(),
                 Projectile.Type.HEAL_ANTIDOTE,
-                35 // Penyembuhan bertahap oleh Player (~4 tembakan untuk sembuh total)
+                35 + tempBonus // Penyembuhan & damage (+bonus sementara dari Green Orbs)
             );
             state.getProjectiles().add(spray);
             hero.resetShootCooldown();
@@ -659,11 +801,6 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 SoundManager.getInstance().playPlayerReload();
             }
         }
-    }
-
-    @Override
-    public void mousePressed(MouseEvent e) {
-        view.requestFocusOnCanvas();
     }
 
     @Override

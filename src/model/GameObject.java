@@ -4,8 +4,9 @@ import java.awt.Rectangle;
 
 /**
  * GameObject
- * Kelas abstrak induk untuk seluruh entitas permainan (OOP Inheritance & Polymorphism).
- * Menyimpan atribut koordinat, dimensi, kecepatan, dan status hidup.
+ * Abstract base class for all entities in the game (OOP Inheritance).
+ * Stores shared position, dimensions, movement speed, alive status,
+ * distance calculations, and bounding-box collision helpers.
  */
 public abstract class GameObject {
     protected double x;
@@ -73,7 +74,7 @@ public abstract class GameObject {
     }
 
     /**
-     * Menghitung jarak Euclidean (vektor lurus) ke objek lain
+     * Computes the Euclidean (straight-line) distance from this object's center to another object's center.
      */
     public double distanceTo(GameObject other) {
         double dx = getCenterX() - other.getCenterX();
@@ -81,6 +82,9 @@ public abstract class GameObject {
         return Math.sqrt(dx * dx + dy * dy);
     }
 
+    /**
+     * Computes the Euclidean distance from this object's center to a target coordinate.
+     */
     public double distanceTo(double targetX, double targetY) {
         double dx = getCenterX() - targetX;
         double dy = getCenterY() - targetY;
@@ -88,15 +92,17 @@ public abstract class GameObject {
     }
 
     /**
-     * Mendapatkan kotak batas untuk deteksi tabrakan (Collision Detection)
+     * Returns the rectangular hitbox used for collision detection.
      */
     public Rectangle getBounds() {
         return new Rectangle((int) x, (int) y, width, height);
     }
 
+    /**
+     * Checks whether this object's hitbox intersects with another alive object's hitbox.
+     */
     public boolean collidesWith(GameObject other) {
         if (!this.alive || !other.alive) return false;
         return getBounds().intersects(other.getBounds());
     }
 }
-

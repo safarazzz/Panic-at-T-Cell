@@ -4,27 +4,67 @@ import java.util.List;
 
 /**
  * Bacteria
- * Musuh Kuman / Virus Patogen.
- * AI Cerdas:
- * 1. Prioritas utama: Mencari sel sehat yang rentan (tidak sedang kebal imunitas).
- * 2. Begitu sampai, menginfeksi sel tersebut.
- * 3. Jika sel sudah terinfeksi, mencari sel sehat lain untuk menyebarkan wabah ke area lain.
- * 4. Jika seluruh sel sudah terinfeksi, membantu mempercepat penghancuran sel (applyToxin).
- * Kekuatan & kecepatan telah ditingkatkan agar menjadi ancaman nyata dan tidak stuck.
+ * Pathogen enemy with 3 distinct variants:
+ * - NORMAL : Balanced size, speed, and HP.
+ * - SWIFT  : Small size, fast movement, low HP.
+ * - TANK   : Large size, slow movement, high HP, and stronger toxin decay.
  */
 public class Bacteria extends GameObject {
 
+    public enum Type {
+        NORMAL,
+        SWIFT,
+        TANK
+    }
+
+    private final Type type;
     private int hp;
-    private int maxHp;
+    private final int maxHp;
+    private final double toxinMultiplier;
     private OrganCell currentTarget;
     private double lingerTimer;
+    private double hitFlashTimer;
+    private boolean attacking;
 
     public Bacteria(double x, double y, int level) {
-        // Pace jalan lebih tenang & HP seimbang agar pertempuran tidak terasa terlalu sibuk
-        super(x, y, 34, 34, 64.0 + (level * 5.0));
-        this.maxHp = 22 + (level * 8);
-        this.hp = maxHp;
+        this(x, y, level, Type.NORMAL);
+    }
+
+    public Bacteria(double x, double y, int level, Type type) {
+        super(x, y, getWidthForType(type), getWidthForType(type), getSpeedForType(level, type));
+        this.type = type;
+
+        if (type == Type.SWIFT) {
+            this.maxHp = 14 + (level * 5);
+            this.toxinMultiplier = 0.85;
+        } else if (type == Type.TANK) {
+            this.maxHp = 55 + (level * 18);
+            this.toxinMultiplier = 1.45;
+        } else {
+            this.maxHp = 22 + (level * 8);
+            this.toxinMultiplier = 1.0;
+        }
+
+        this.hp = this.maxHp;
         this.lingerTimer = 0;
+        this.hitFlashTimer = 0;
+        this.attacking = false;
+    }
+
+    private static int getWidthForType(Type type) {
+        if (type == Type.SWIFT) return 28;
+        if (type == Type.TANK) return 44;
+        return 34;
+    }
+
+    private static double getSpeedForType(int level, Type type) {
+        if (type == Type.SWIFT) return 96.0 + (level * 6.0);
+        if (type == Type.TANK) return 42.0 + (level * 3.0);
+        return 64.0 + (level * 5.0);
+    }
+
+    public Type getType() {
+        return type;
     }
 
     public int getHp() {
@@ -35,8 +75,17 @@ public class Bacteria extends GameObject {
         return maxHp;
     }
 
+    public boolean isHitFlashing() {
+        return hitFlashTimer > 0;
+    }
+
+    public boolean isAttacking() {
+        return attacking;
+    }
+
     public void takeDamage(int damage) {
         this.hp -= damage;
+        this.hitFlashTimer = 0.12;
         if (this.hp <= 0) {
             this.hp = 0;
             this.alive = false;
@@ -44,15 +93,19 @@ public class Bacteria extends GameObject {
     }
 
     /**
-     * AI Kuman: Cari target sel secara dinamis
-     * @return true jika kuman sedang menginfeksi/menyerang sel pada frame ini
+     * Enemy AI: Moves toward a vulnerable healthy cell, infects it, and lingers to apply toxin
+     * before seeking the next target.
+     * @return true if the enemy is actively infecting or applying toxin to a cell this frame
      */
     public boolean updateAI(double deltaSeconds, List<OrganCell> cells) {
+        if (hitFlashTimer > 0) {
+            hitFlashTimer -= deltaSeconds;
+            if (hitFlashTimer < 0) hitFlashTimer = 0;
+        }
         if (lingerTimer > 0) {
             lingerTimer -= deltaSeconds;
         }
 
-        // Tetap menempel & menggerogoti target saat ini selama masa linger belum habis
         if (currentTarget == null || !currentTarget.isAlive() || currentTarget.isDead()
                 || (currentTarget.isHealthy() && !currentTarget.canBeInfected())
                 || (lingerTimer <= 0 && currentTarget.isInfected())) {
@@ -65,35 +118,33 @@ public class Bacteria extends GameObject {
             double dist = distanceTo(target);
 
             if (dist > 20.0) {
+                attacking = false;
                 double dx = target.getCenterX() - getCenterX();
                 double dy = target.getCenterY() - getCenterY();
                 x += (dx / dist) * speed * deltaSeconds;
                 y += (dy / dist) * speed * deltaSeconds;
             } else {
-                // Di dekat sel target:
+                attacking = true;
                 if (target.canBeInfected()) {
                     target.infect();
-                    lingerTimer = 7.0; // Fokus menggerogoti sel ini selama 7 detik sebelum pindah
+                    lingerTimer = 7.0;
                     return true;
                 } else if (target.isInfected()) {
-                    target.applyToxin(deltaSeconds);
+                    target.applyToxin(deltaSeconds, toxinMultiplier);
                     return true;
                 }
             }
         } else {
-            // Jika tidak ada target aktif, gerak patroli perlahan
+            attacking = false;
+            // Gentle idle patrol if no valid cell targets remain
             x += (Math.cos(System.currentTimeMillis() * 0.002)) * (speed * 0.5) * deltaSeconds;
             y += (Math.sin(System.currentTimeMillis() * 0.002)) * (speed * 0.5) * deltaSeconds;
         }
         return false;
     }
 
-    /**
-     * Memilih sel target dengan memprioritaskan sel sehat yang rentan (bukan yang kebal).
-     * Jika semua sel sehat sedang kebal / habis, beralih ke sel terinfeksi terdekat untuk mempercepat kematian.
-     */
     private OrganCell findTargetCell(List<OrganCell> cells) {
-        // Prioritas 1: Sel sehat yang bisa diinfeksi (tidak kebal)
+        // Priority 1: Nearest healthy cell that is not currently immune
         OrganCell nearestHealthy = null;
         double minHealthyDist = Double.MAX_VALUE;
 
@@ -111,7 +162,7 @@ public class Bacteria extends GameObject {
             return nearestHealthy;
         }
 
-        // Prioritas 2: Sel terinfeksi untuk diracuni lebih dalam
+        // Priority 2: Nearest infected cell to accelerate toxin damage
         OrganCell nearestInfected = null;
         double minInfectedDist = Double.MAX_VALUE;
 

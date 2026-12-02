@@ -2,9 +2,9 @@ package model;
 
 /**
  * PlayerHero
- * Komandan Sel Imun (Karakter yang digerakkan pemain dengan W A S D).
- * Menembakkan proyektil ke arah klik mouse yang dapat melukai/membunuh musuh sekaligus menyembuhkan sel terinfeksi.
- * Mendukung 4 arah hadap (Facing: DOWN, UP, LEFT, RIGHT) dengan sprite masing-masing.
+ * Immune Cell Commander controlled by the player using W A S D.
+ * Fires projectiles toward mouse clicks that can damage/kill enemies as well as heal infected cells.
+ * Supports 4 facing directions (DOWN, UP, LEFT, RIGHT) for directional walking animations.
  */
 public class PlayerHero extends GameObject {
 
@@ -18,10 +18,10 @@ public class PlayerHero extends GameObject {
     private boolean movingRight;
     private Facing facing;
     private double shootCooldown;
-    private static final double SHOOT_DELAY = 0.25; // 4 tembakan per detik
+    private static final double SHOOT_DELAY = 0.25; // Maximum 4 shots per second
 
     public PlayerHero(double x, double y) {
-        super(x, y, 36, 36, 165.0); // Pace gerak lebih tenang & taktis (165 px/detik)
+        super(x, y, 36, 36, 165.0); // Tactical movement speed (165 px/sec)
         this.facing = Facing.DOWN;
         this.shootCooldown = 0;
     }
@@ -82,7 +82,7 @@ public class PlayerHero extends GameObject {
         if (movingLeft) moveX -= 1;
         if (movingRight) moveX += 1;
 
-        // Tentukan arah hadap berdasarkan pergerakan yang sedang aktif
+        // Update facing direction based on active movement keys
         if (movingDown) {
             facing = Facing.DOWN;
         } else if (movingUp) {
@@ -93,7 +93,7 @@ public class PlayerHero extends GameObject {
             facing = Facing.LEFT;
         }
 
-        // Normalisasi vektor diagonal agar kecepatan serong tidak lebih cepat
+        // Normalize diagonal movement vector so diagonal speed matches cardinal speed
         if (moveX != 0 && moveY != 0) {
             double length = Math.sqrt(moveX * moveX + moveY * moveY);
             moveX /= length;
@@ -103,7 +103,7 @@ public class PlayerHero extends GameObject {
         x += moveX * speed * deltaSeconds;
         y += moveY * speed * deltaSeconds;
 
-        // Batasi di dalam batas arena permainan (Arena boundaries)
+        // Clamp hero position inside the playable arena boundaries
         x = Math.max(30, Math.min(890, x));
         y = Math.max(75, Math.min(610, y));
     }

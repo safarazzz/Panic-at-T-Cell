@@ -2,10 +2,10 @@ package model;
 
 /**
  * Potion
- * Kapsul ramuan yang jatuh saat kuman dimusnahkan:
- * 1. PERMANENT_FIRE : Menambah kapasitas peluru (fire) secara permanen (tersimpan ke database).
- * 2. TEMPORARY_WAVE_DAMAGE : Memberikan buff pengganda damage penyerang.
- * 3. HEAL_ALL_CELLS : Menyembuhkan seluruh sel organ yang sedang terinfeksi pada wave saat itu juga.
+ * Collectible power-up capsule dropped when an enemy is defeated:
+ * 1. PERMANENT_FIRE        : Permanently increases ammo capacity & fighter damage (saved to DB).
+ * 2. TEMPORARY_WAVE_DAMAGE : Grants temporary +4 ammo & damage for the current wave only (not saved to DB).
+ * 3. HEAL_ALL_CELLS        : Instantly heals all currently infected cells in the wave.
  */
 public class Potion extends GameObject {
 
@@ -21,7 +21,7 @@ public class Potion extends GameObject {
     public Potion(double x, double y, Type type) {
         super(x, y, 24, 24, 0);
         this.type = type;
-        this.durationTimer = 20.0; // Potion bertahan 20 detik di arena
+        this.durationTimer = 20.0; // Remains on the arena floor for 20 seconds before expiring
     }
 
     public Type getType() {

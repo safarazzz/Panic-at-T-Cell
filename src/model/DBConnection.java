@@ -6,8 +6,8 @@ import java.sql.SQLException;
 
 /**
  * DBConnection
- * Mengelola koneksi JDBC ke database MySQL (dbecowarrior).
- * Konfigurasi disesuaikan dengan standar XAMPP (host: localhost, user: root, pass: kosong).
+ * Manages JDBC connections to the MySQL database (dbecowarrior).
+ * Configured for standard XAMPP defaults (host: localhost, user: root, empty password).
  */
 public class DBConnection {
     private static final String URL = "jdbc:mysql://localhost:3306/dbecowarrior?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
@@ -18,20 +18,20 @@ public class DBConnection {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (ClassNotFoundException e) {
-            System.err.println("[ERROR] Driver MySQL Connector/J tidak ditemukan di classpath!");
+            System.err.println("[ERROR] MySQL Connector/J driver not found in classpath!");
         }
     }
 
     private DBConnection() {}
 
     /**
-     * Membuka koneksi JDBC baru yang aman dipakai bersama try-with-resources dan multi-thread.
+     * Opens a new JDBC connection that is safe for try-with-resources and multi-threaded access.
      */
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 
     public static void closeConnection() {
-        // Koneksi ditutup otomatis oleh try-with-resources di PlayerDAO
+        // Connections are automatically closed via try-with-resources in PlayerDAO
     }
 }

@@ -143,13 +143,13 @@ public class MenuPresenter implements KontrakPresenterMenu {
             view.setTableData(rows);
 
             if (players.isEmpty()) {
-                System.out.println("[INFO] Tabel database masih kosong atau MySQL belum di-start.");
+                System.out.println("leaderboard is empty.");
             }
         } catch (Exception e) {
             System.err.println("[WARNING] Gagal memuat data database: " + e.getMessage());
-            view.showWarning("Tidak dapat terhubung ke MySQL.\n"
-                    + "Pastikan XAMPP Control Panel sudah dibuka, modul MySQL sudah di-START,\n"
-                    + "dan file dbecowarrior.sql sudah di-import ke phpMyAdmin!");
+            view.showWarning("Unable to connect to MySQL.\n"
+                    + "Make sure XAMPP Control Panel is open, MySQL is STARTED,\n"
+                    + "and dbecowarrior.sql has been imported into phpMyAdmin!");
         }
     }
 
@@ -170,7 +170,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
 
         // Validasi: Username tidak boleh kosong
         if (username.isEmpty()) {
-            view.showWarning("Silakan masukkan atau pilih username terlebih dahulu!");
+            view.showWarning("Please enter or select a username first!");
             return;
         }
 
@@ -188,14 +188,14 @@ public class MenuPresenter implements KontrakPresenterMenu {
                         player = new Player(username, 1, 0, 10);
                     }
                     loadLeaderboard(); // Segarkan tampilan tabel
-                    view.showMessage("Selamat datang agen baru: " + username + "!\nData Anda telah berhasil didaftarkan.", "Pendaftaran Sukses");
+                    view.showMessage("Welcome, new agent: " + username + "!\nYour profile has been registered.", "Registration Success");
                 } else {
-                    view.showWarning("Gagal mendaftarkan pemain ke basis data. Pastikan MySQL di XAMPP aktif!");
+                    view.showWarning("Failed to register player to database. Make sure MySQL in XAMPP is active!");
                     return;
                 }
             }
         } catch (Exception e) {
-            view.showWarning("Koneksi MySQL terputus. Pastikan MySQL di XAMPP sedang berjalan!");
+            view.showWarning("MySQL connection lost. Please make sure MySQL in XAMPP is running!");
             return;
         }
 
@@ -207,10 +207,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
      * Transisi ke Layar Permainan
      */
     private void launchGame(Player player) {
-        System.out.println("[INFO] Memulai permainan untuk agen: " + player.getUsername()
-                + " | Level: " + player.getAchievement()
-                + " | Skor: " + player.getDestroyer()
-                + " | Firepower: " + player.getFire());
+        System.out.println("starting game as " + player.getUsername() + "..");
 
         // Hentikan musik Main Menu sebelum masuk arena permainan
         SoundManager.getInstance().stopBGM();
@@ -244,7 +241,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
     private void handleQuit() {
         SoundManager.getInstance().stopAll();
         DBConnection.closeConnection();
-        System.out.println("[INFO] Aplikasi ditutup dengan bersih.");
+        System.out.println("game closed.");
         System.exit(0);
     }
 }

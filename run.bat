@@ -1,12 +1,12 @@
 @echo off
-echo ========================================================
-echo  Menjalankan Game: Panic at T-Cell!
-echo ========================================================
+if not exist "bin\Main.class" (
+    echo run the compile.bat first!
+    exit /b 1
+)
 
+echo running Panic at T-Cell..
 java -cp "bin;lib/*;." Main
 
 if %ERRORLEVEL% NEQ 0 (
-    echo.
-    echo Pastikan program sudah di-compile terlebih dahulu dengan menjalankan compile.bat
-    pause
+    echo run the compile.bat first!
 )

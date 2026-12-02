@@ -9,17 +9,17 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * SoundManager
- * Mengelola seluruh sistem audio BGM (assets/sounds/bgm/) dan SFX (assets/sounds/sfx/)
- * menggunakan javax.sound.sampled.Clip dengan cache memori agar SFX bisa tumpang-tindih (polyphonic)
- * tanpa lag disk I/O atau saling memotong.
+ * Singleton audio manager for all BGM (assets/sounds/bgm/) and SFX (assets/sounds/sfx/)
+ * using javax.sound.sampled.Clip with in-memory PCM caching so overlapping sound effects
+ * play smoothly without disk I/O lag or cutting each other off.
  */
 public class SoundManager {
 
-    // BGM
+    // Background Music (BGM) paths
     private static final String BGM_MAIN_MENU = "assets/sounds/bgm/main_menu.wav";
     private static final String BGM_IN_GAME   = "assets/sounds/bgm/in_game.wav";
 
-    // SFX
+    // Sound Effects (SFX) paths
     private static final String SFX_VICTORY              = "assets/sounds/sfx/victory.wav";
     private static final String SFX_LOSE                 = "assets/sounds/sfx/lose.wav";
     private static final String SFX_PLAYER_WALK          = "assets/sounds/sfx/player_walk.wav";
@@ -50,9 +50,9 @@ public class SoundManager {
 
     private static SoundManager instance;
 
-    private int masterVolume = 70; // Master volume default 70% (0 - 100)
-    private int bgmVolume = 60;    // BGM volume default 60% (0 - 100)
-    private int sfxVolume = 25;    // SFX volume default 25% (0 - 100)
+    private int masterVolume = 70; // Default master volume: 70% (0 - 100)
+    private int bgmVolume = 60;    // Default BGM volume: 60% (0 - 100)
+    private int sfxVolume = 25;    // Default SFX volume: 25% (0 - 100)
     private boolean muted = false;
 
     private Clip bgmClip;
@@ -227,7 +227,7 @@ public class SoundManager {
             });
             clip.start();
         } catch (Exception e) {
-            System.err.println("[AUDIO] Gagal memutar SFX '" + path + "': " + e.getMessage());
+            System.err.println("[AUDIO] Failed to play SFX '" + path + "': " + e.getMessage());
         }
     }
 
@@ -235,7 +235,7 @@ public class SoundManager {
         try {
             File file = resolveAudioFile(path);
             if (file == null) {
-                System.err.println("[AUDIO] File SFX tidak ditemukan: " + path);
+                System.err.println("[AUDIO] SFX file not found: " + path);
                 return null;
             }
 
@@ -251,7 +251,7 @@ public class SoundManager {
                 return new CachedSound(format, baos.toByteArray());
             }
         } catch (Exception e) {
-            System.err.println("[AUDIO] Gagal memuat SFX '" + path + "': " + e.getMessage());
+            System.err.println("[AUDIO] Failed to load SFX '" + path + "': " + e.getMessage());
             return null;
         }
     }
@@ -260,7 +260,7 @@ public class SoundManager {
         try {
             File file = resolveAudioFile(path);
             if (file == null) {
-                System.err.println("[AUDIO] File BGM tidak ditemukan: " + path);
+                System.err.println("[AUDIO] BGM file not found: " + path);
                 return null;
             }
 
@@ -270,7 +270,7 @@ public class SoundManager {
             clip.open(pcmStream);
             return clip;
         } catch (Exception e) {
-            System.err.println("[AUDIO] Gagal memuat BGM '" + path + "': " + e.getMessage());
+            System.err.println("[AUDIO] Failed to load BGM '" + path + "': " + e.getMessage());
             return null;
         }
     }
@@ -278,7 +278,7 @@ public class SoundManager {
     private File resolveAudioFile(String path) {
         File file = new File(path);
         if (file.exists()) return file;
-        // Fallback jika ekstensi berbeda huruf besar/kecil
+        // Fallback if the file extension casing differs (.wav vs .WAV)
         String alt = path.endsWith(".WAV")
                 ? path.substring(0, path.length() - 4) + ".wav"
                 : path.substring(0, path.length() - 4) + ".WAV";

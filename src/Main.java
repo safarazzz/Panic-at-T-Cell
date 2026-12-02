@@ -1,9 +1,3 @@
-/*
- * Saya Faridchi Trianda Safaraz dengan NIM 2506827 mengerjakan Tugas Masa Depan
- * dalam mata kuliah Desain dan Pemrograman Berorientasi Objek untuk keberkahanNya
- * maka saya tidak melakukan kecurangan seperti yang telah dispesifikasikan. Aamiin.
- */
-
 import model.KontrakModelMenu;
 import model.PlayerDAO;
 import presenter.KontrakPresenterMenu;
@@ -16,30 +10,29 @@ import javax.swing.UIManager;
 
 /**
  * Main
- * Titik masuk (entry point) utama aplikasi "Panic at T-Cell!" (TMD DPBO).
- * Bertindak sebagai perakit awal komponen Model, View, dan Presenter (MVP) melalui kontrak interface.
+ * Entry point of the "Panic at T-Cell!" application (TMD DPBO).
+ * Wires together the initial Model, View, and Presenter (MVP) components through their contract interfaces.
  */
 public class Main {
     public static void main(String[] args) {
-        // Menjalankan antarmuka Swing di dalam Event Dispatch Thread (EDT)
+        // Launch the Swing GUI on the Event Dispatch Thread (EDT) for thread safety
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
                 try {
-                    // Gunakan cross-platform look and feel agar konsisten di semua sistem operasi
+                    // Use the cross-platform look and feel for consistent rendering across OSes
                     UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
                 } catch (Exception ignored) {
                 }
 
-                // Inisialisasi komponen arsitektur MVP melalui kontrak
+                // Initialize MVP components via their contract interfaces
                 KontrakModelMenu playerDAO = new PlayerDAO();
                 KontrakViewMenu menuView = new MenuView();
                 KontrakPresenterMenu menuPresenter = new MenuPresenter(menuView, playerDAO);
 
-                // Mulai aplikasi
+                // Start the application and show the Home menu
                 menuPresenter.start();
             }
         });
     }
 }
-

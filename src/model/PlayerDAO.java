@@ -10,12 +10,12 @@ import java.util.List;
 
 /**
  * PlayerDAO (Data Access Object)
- * Menangani seluruh operasi CRUD pada tabel tachievement di database dbecowarrior.
- * Dilengkapi fallback in-memory jika MySQL belum dinyalakan agar tabel & progress sesi tetap berjalan.
+ * Handles all CRUD operations on the tachievement table in the dbecowarrior database.
+ * Includes an in-memory fallback cache when MySQL is offline so the leaderboard and session progress keep working.
  */
 public class PlayerDAO implements KontrakModelMenu {
 
-    // Fallback cache jika MySQL sedang offline
+    // In-memory fallback cache used when MySQL is offline
     private static final List<Player> offlineCache = new ArrayList<>();
 
     static {
@@ -46,10 +46,10 @@ public class PlayerDAO implements KontrakModelMenu {
             }
             return list;
         } catch (Exception e) {
-            System.err.println("[WARNING] MySQL offline / gagal membaca leaderboard: " + e.getMessage());
+            System.err.println("[WARNING] MySQL offline / failed to read leaderboard: " + e.getMessage());
         }
 
-        // Fallback jika MySQL offline: kembalikan offlineCache terurut
+        // Fallback when MySQL is offline: return the offlineCache sorted by level and score
         List<Player> fallback = new ArrayList<>(offlineCache);
         fallback.sort(Comparator.comparingInt(Player::getAchievement)
                 .thenComparingInt(Player::getDestroyer)
@@ -77,10 +77,10 @@ public class PlayerDAO implements KontrakModelMenu {
             }
             return null;
         } catch (Exception e) {
-            System.err.println("[WARNING] MySQL offline saat mencari player '" + username + "': " + e.getMessage());
+            System.err.println("[WARNING] MySQL offline while searching for player '" + username + "': " + e.getMessage());
         }
 
-        // Fallback pencarian di offlineCache
+        // Fallback lookup in offlineCache
         for (Player p : offlineCache) {
             if (p.getUsername().equalsIgnoreCase(username)) {
                 return p;
@@ -99,8 +99,8 @@ public class PlayerDAO implements KontrakModelMenu {
             ps.executeUpdate();
             return true;
         } catch (Exception e) {
-            System.err.println("[WARNING] MySQL offline / gagal insert '" + username + "': " + e.getMessage());
-            // Simpan ke offlineCache agar sesi offline tetap berjalan
+            System.err.println("[WARNING] MySQL offline / failed to insert '" + username + "': " + e.getMessage());
+            // Save into offlineCache so offline sessions continue smoothly
             if (getOfflinePlayer(username) == null) {
                 offlineCache.add(new Player(username, 1, 0, 10));
             }
@@ -109,8 +109,8 @@ public class PlayerDAO implements KontrakModelMenu {
     }
 
     /**
-     * Menyimpan hasil akhir permainan ke MySQL menggunakan UPSERT (INSERT ... ON DUPLICATE KEY UPDATE)
-     * agar baik pemain baru maupun lama pasti tersimpan.
+     * Saves the player's progress to MySQL using an UPSERT (INSERT ... ON DUPLICATE KEY UPDATE)
+     * so both new and existing players are always persisted.
      */
     @Override
     public boolean updateGameResult(String username, int sessionLevel, int totalScore, int sessionFire) {
@@ -128,12 +128,12 @@ public class PlayerDAO implements KontrakModelMenu {
             ps.setInt(3, totalScore);
             ps.setInt(4, sessionFire);
 
-            int rows = ps.executeUpdate();
-            System.out.println("[DB] Berhasil menyimpan data '" + username + "' ke MySQL (rows=" + rows + ").");
+            ps.executeUpdate();
+            System.out.println("progress saved (" + username + ").");
             return true;
         } catch (Exception e) {
-            System.err.println("[WARNING] MySQL offline / gagal menyimpan data '" + username + "': " + e.getMessage());
-            // Perbarui offlineCache agar leaderboard lokal tetap ter-update selama aplikasi terbuka
+            System.err.println("[WARNING] MySQL offline / failed to save data for '" + username + "': " + e.getMessage());
+            // Update offlineCache so the local leaderboard still reflects progress during this session
             Player cached = getOfflinePlayer(username);
             if (cached == null) {
                 offlineCache.add(new Player(username, sessionLevel, totalScore, sessionFire));
