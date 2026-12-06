@@ -19,11 +19,11 @@ import java.util.List;
 
 /**
  * MenuPresenter
- * Connects MenuView with PlayerDAO (Model).
- * Responsible for handling the 2-page Main Menu flow (Home & Leaderboard) following the MVP pattern:
- * - Home Page: Transition Play to Leaderboard, open Settings, and Quit.
- * - Leaderboard Page: Fetch table data from MySQL, auto-fill username on row click,
- *   validate name input (new / existing player), and Back button to return Home.
+ * Menghubungkan MenuView dengan PlayerDAO (Model).
+ * Bertanggung jawab menangani alur 2 halaman Menu Utama (Home & Leaderboard) sesuai pola MVP:
+ * - Halaman Home: Transisi Play ke Leaderboard, Buka Settings, dan Quit.
+ * - Halaman Leaderboard: Ambil data tabel dari MySQL, auto-fill username saat baris diklik,
+ *   validasi input nama (pemain baru / lama), dan tombol Back kembali ke Home.
  */
 public class MenuPresenter implements KontrakPresenterMenu {
 
@@ -37,24 +37,24 @@ public class MenuPresenter implements KontrakPresenterMenu {
     }
 
     /**
-     * Initializes event listeners for both pages' interactions
+     * Menginisialisasi event listener untuk interaksi kedua halaman
      */
     private void initListeners() {
         // ==========================================
-        // 1. PAGE 1 EVENTS (HOME SCREEN)
+        // 1. EVENT HALAMAN 1 (HOME SCREEN)
         // ==========================================
 
-        // PLAY button on Home -> Open Leaderboard & Username page
+        // Tombol PLAY pada Home -> Buka Halaman Leaderboard & Username
         view.addHomePlayListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 SoundManager.getInstance().playUserClick();
-                loadLeaderboard(); // Load latest data from MySQL
+                loadLeaderboard(); // Muat data terbaru dari MySQL
                 view.showLeaderboardPage();
             }
         });
 
-        // SETTINGS button on Home -> Open Sound & Guide Settings Dialog
+        // Tombol SETTINGS pada Home -> Buka Dialog Pengaturan Suara & Panduan
         view.addHomeSettingsListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -63,7 +63,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
             }
         });
 
-        // QUIT button on Home -> Exit the application
+        // Tombol QUIT pada Home -> Keluar dari aplikasi
         view.addHomeQuitListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -73,10 +73,10 @@ public class MenuPresenter implements KontrakPresenterMenu {
         });
 
         // ==========================================
-        // 2. PAGE 2 EVENTS (LEADERBOARD SCREEN)
+        // 2. EVENT HALAMAN 2 (LEADERBOARD SCREEN)
         // ==========================================
 
-        // Leaderboard Table Row Click -> Auto-fill Username into Text Field
+        // Klik Baris Tabel Leaderboard -> Auto-fill Username ke Text Field
         JTable table = view.getTableLeaderboard();
         view.addTableMouseListener(new MouseAdapter() {
             @Override
@@ -84,7 +84,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
                 int selectedRow = table.getSelectedRow();
                 if (selectedRow != -1) {
                     SoundManager.getInstance().playUserClick();
-                    // Column index 1 is Username
+                    // Kolom index 1 adalah Username
                     Object value = table.getValueAt(selectedRow, 1);
                     if (value != null) {
                         view.setUsernameInput(value.toString());
@@ -93,7 +93,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
             }
         });
 
-        // START GAME button on Leaderboard -> Validate and Start Game
+        // Tombol START GAME pada Leaderboard -> Validasi dan Mulai Game
         view.addStartGameListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -102,7 +102,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
             }
         });
 
-        // BACK button on Leaderboard -> Return to Page 1 (Home)
+        // Tombol BACK pada Leaderboard -> Kembali ke Halaman 1 (Home)
         view.addBackToHomeListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -113,7 +113,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
     }
 
     /**
-     * Starts and displays the Main Menu on the Home Page
+     * Memulai dan menampilkan Menu Utama pada Halaman Home
      */
     @Override
     public void start() {
@@ -124,7 +124,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
     }
 
     /**
-     * Loads the player list from the MySQL database into the Leaderboard table
+     * Memuat daftar pemain dari database MySQL ke tabel Leaderboard
      */
     public void loadLeaderboard() {
         try {
@@ -154,7 +154,7 @@ public class MenuPresenter implements KontrakPresenterMenu {
     }
 
     /**
-     * Opens the Sound & Game Guide Settings Modal Dialog
+     * Membuka Jendela Modal Pengaturan Suara & Panduan Game
      */
     private void handleSettings() {
         JFrame parentFrame = (view instanceof JFrame) ? (JFrame) view : null;
@@ -163,31 +163,31 @@ public class MenuPresenter implements KontrakPresenterMenu {
     }
 
     /**
-     * Execution logic for the START GAME button on the Leaderboard page
+     * Logika eksekusi tombol START GAME pada halaman Leaderboard
      */
     private void handleStartGame() {
         String username = view.getUsernameInput();
 
-        // Validation: Username must not be empty
+        // Validasi: Username tidak boleh kosong
         if (username.isEmpty()) {
             view.showWarning("Please enter or select a username first!");
             return;
         }
 
-        // Check if the player is already registered in the database
+        // Cek apakah pemain sudah terdaftar di database
         Player player = null;
         try {
             player = playerDAO.getPlayerByUsername(username);
 
             if (player == null) {
-                // New player: save to database per task specification
+                // Pemain baru: simpan ke basis data sesuai spesifikasi tugas
                 boolean inserted = playerDAO.insertPlayer(username);
                 if (inserted) {
                     player = playerDAO.getPlayerByUsername(username);
                     if (player == null) {
                         player = new Player(username, 1, 0, 10);
                     }
-                    loadLeaderboard(); // Refresh table display
+                    loadLeaderboard(); // Segarkan tampilan tabel
                     view.showMessage("Welcome, new agent: " + username + "!\nYour profile has been registered.", "Registration Success");
                 } else {
                     view.showWarning("Failed to register player to database. Make sure MySQL in XAMPP is active!");
@@ -199,31 +199,31 @@ public class MenuPresenter implements KontrakPresenterMenu {
             return;
         }
 
-        // Launch game session
+        // Meluncurkan sesi permainan
         launchGame(player);
     }
 
     /**
-     * Transition to the Game Screen
+     * Transisi ke Layar Permainan
      */
     private void launchGame(Player player) {
         System.out.println("starting game as " + player.getUsername() + "..");
 
-        // Stop Main Menu music before entering the game arena
+        // Hentikan musik Main Menu sebelum masuk arena permainan
         SoundManager.getInstance().stopBGM();
 
-        // Hide Main Menu
+        // Sembunyikan Menu Utama
         view.setVisible(false);
 
-        // Create Model, View, and Presenter for Gameplay via contracts
+        // Buat Model, View, dan Presenter untuk Gameplay melalui kontrak
         GameState gameState = new GameState(player);
         KontrakViewGame gameView = new GameView();
 
         KontrakPresenterGame gamePresenter = new GamePresenter(gameView, gameState, playerDAO, new Runnable() {
             @Override
             public void run() {
-                // Callback when game ends / Save & Quit:
-                // Refresh leaderboard, reopen Main Menu, and play Main Menu music
+                // Callback saat game selesai / Save & Quit:
+                // Segarkan leaderboard, buka kembali Menu Utama, dan putar musik Main Menu
                 loadLeaderboard();
                 view.setVisible(true);
                 view.showLeaderboardPage();
@@ -231,12 +231,12 @@ public class MenuPresenter implements KontrakPresenterMenu {
             }
         });
 
-        // Start 60 FPS Game Loop
+        // Jalankan Game Loop 60 FPS
         gamePresenter.start();
     }
 
     /**
-     * Execution logic for the Quit button
+     * Logika eksekusi tombol Quit
      */
     private void handleQuit() {
         SoundManager.getInstance().stopAll();

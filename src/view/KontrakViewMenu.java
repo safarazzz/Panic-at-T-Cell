@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * KontrakViewMenu
- * Contract interface for the Menu & Leaderboard View module (implemented by MenuView).
- * Free from any dependency on the model package.
+ * Interface kontrak untuk View pada modul Menu & Leaderboard (diimplementasikan oleh MenuView).
+ * Bebas dari ketergantungan package model.
  */
 public interface KontrakViewMenu {
     void showHomePage();

@@ -14,13 +14,13 @@ import java.io.File;
 
 /**
  * GameView
- * Main Gameplay Canvas Screen for Panic at T-Cell! (pure Java Swing).
- * Pure View layer (Strict MVP): does not import or access the model package at all.
- * Only renders data snapshots from GameViewState sent by GamePresenter.
+ * Layar Kanvas Permainan utama untuk Panic at T-Cell! (Java Swing murni).
+ * Murni lapisan View (Strict MVP): tidak meng-import atau mengakses package model sama sekali.
+ * Hanya merender snapshot data dari GameViewState yang dikirimkan oleh GamePresenter.
  */
 public class GameView extends JFrame implements KontrakViewGame {
 
-    // Official Color Palette
+    // Palet Warna Resmi
     public static final Color COLOR_BG           = new Color(0x2A, 0x1A, 0x1E); // #2A1A1E
     public static final Color COLOR_MAROON       = new Color(0x5C, 0x22, 0x30); // #5C2230
     public static final Color COLOR_ABU_KHAKI    = new Color(0x8A, 0x84, 0x78); // #8A8478
@@ -28,18 +28,18 @@ public class GameView extends JFrame implements KontrakViewGame {
     public static final Color COLOR_SAGE_KUSAM   = new Color(0x6F, 0x8F, 0x72); // #6F8F72
     public static final Color COLOR_TEXT         = new Color(0xED, 0xE4, 0xD3); // #EDE4D3
 
-    // Arena & Character Image Assets
+    // Aset Gambar Arena & Karakter
     private BufferedImage bgImage;
     private BufferedImage baseCoreImage;
 
-    // Player Sprites (4 Facing Directions + Walk Frame)
+    // Sprite Player (4 Arah Hadap + Frame Jalan)
     private BufferedImage playerFront;
     private BufferedImage playerFront2;
     private BufferedImage playerBack;
     private BufferedImage playerSideRight;
     private BufferedImage playerSideLeft;
 
-    // Minion & Enemy Sprites (3 Type Variations)
+    // Sprite Minion & Musuh (3 Variasi Tipe)
     private BufferedImage healerImage;
     private BufferedImage fighterImage;
     private BufferedImage enemyNormalImage;
@@ -49,13 +49,13 @@ public class GameView extends JFrame implements KontrakViewGame {
     private BufferedImage enemySwiftFlash;
     private BufferedImage enemyTankFlash;
 
-    // Organ Cell Sprites (4 Inflammation Stages)
+    // Sprite Sel Organ (4 Tahap Peradangan)
     private BufferedImage cellNormal;
     private BufferedImage cellInfeksi;
     private BufferedImage cellParah;
     private BufferedImage cellSekarat;
 
-    // Cell Death Animation (5 Frames) & Cell Status Auras
+    // Animasi Kematian Sel (5 Frame) & Aura Status Sel
     private BufferedImage[] deathFrames;
     private BufferedImage auraDiserang;
     private BufferedImage auraSembuhkan;
@@ -104,7 +104,7 @@ public class GameView extends JFrame implements KontrakViewGame {
             enemySwiftFlash = createWhiteSilhouette(enemySwiftImage);
             enemyTankFlash = createWhiteSilhouette(enemyTankImage);
 
-            // 4 Organ Cell Stages
+            // 4 Tahap Sel Organ
             cellNormal = loadImage("assets/images/character/normal_cell.png");
             cellInfeksi = loadImage("assets/images/character/cell_infected.png");
             cellParah = loadImage("assets/images/character/injured_cell.png");
@@ -139,7 +139,7 @@ public class GameView extends JFrame implements KontrakViewGame {
     }
 
     /**
-     * Creates a white silhouette matching the exact pixel shape of the sprite (for hit flash effect)
+     * Membuat siluet putih persis mengikuti bentuk piksel sprite (untuk efek hit flash)
      */
     private BufferedImage createWhiteSilhouette(BufferedImage src) {
         if (src == null) return null;
@@ -276,7 +276,7 @@ public class GameView extends JFrame implements KontrakViewGame {
     }
 
     /**
-     * Game rendering canvas using Graphics2D
+     * Kanvas rendering permainan dengan Graphics2D
      */
     private class GameCanvas extends JPanel {
 
@@ -297,7 +297,7 @@ public class GameView extends JFrame implements KontrakViewGame {
             int width = getWidth();
             int height = getHeight();
 
-            // 1. Draw Arena Background
+            // 1. Gambar Background Arena
             if (bgImage != null) {
                 g2d.drawImage(bgImage, 0, 0, width, height, null);
                 g2d.setColor(new Color(20, 10, 14, 95));
@@ -313,7 +313,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 return;
             }
 
-            // 2. Draw Core Bunker (Heartbeat Pulse Animation + Spawn Ripple)
+            // 2. Gambar Bunker Inti (Animasi Heartbeat Pulse + Spawn Ripple)
             GameViewState.BunkerRender bunker = state.bunker;
             if (bunker != null) {
                 long nowMs = System.currentTimeMillis();
@@ -322,7 +322,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 int bw = bunker.width;
                 int bh = bunker.height;
 
-                // Spawn Ripple when a new minion spawns
+                // Spawn Ripple saat minion baru muncul
                 if (state.bunkerRippleActive) {
                     int rippleR = (int) (bw * 0.5 + state.bunkerRippleProgress * 46.0);
                     int rippleAlpha = Math.max(0, Math.min(255, (int) ((1.0 - state.bunkerRippleProgress) * 190)));
@@ -361,7 +361,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 g2d.drawString(bText, (int) bunker.centerX - strW / 2, by + bh + 14);
             }
 
-            // 3. Draw Organ Cells (4 Sprite Stages & Death Animation)
+            // 3. Gambar Sel Organ Tubuh (4 Tahap Sprite & Animasi Kematian)
             for (GameViewState.CellRender cell : state.cells) {
                 int cx = (int) cell.x;
                 int cy = (int) cell.y;
@@ -405,8 +405,8 @@ public class GameView extends JFrame implements KontrakViewGame {
                     }
                 }
 
-                // Smooth Fading Aura Effect (2-second cycle: ~1s bright glow, fading off, then glowing again)
-                // Priority: if attacked & healed simultaneously, show only the attacked aura (without green)
+                // Efek Aura Fading Halus (siklus 2 detik: ~1 detik menyala terang, memudar ke off, lalu menyala lagi)
+                // Prioritas: jika diserang & disembuhkan bersamaan, tampilkan aura diserang saja (tanpa hijau-hijau)
                 if (!cell.dead && (cell.beingAttacked || cell.beingHealed)) {
                     double phase = (System.currentTimeMillis() % 2000) / 2000.0;
                     float fadeAlpha = (float) Math.max(0.0, Math.min(1.0, 0.55 * (1.0 - Math.cos(phase * 2.0 * Math.PI))));
@@ -423,7 +423,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 }
             }
 
-            // 4. Draw Potions / Power-Ups
+            // 4. Gambar Potions / Power-Up
             for (GameViewState.PotionRender pot : state.potions) {
                 int px = (int) pot.x;
                 int py = (int) pot.y;
@@ -432,7 +432,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                     if (potionAttackImage != null) g2d.drawImage(potionAttackImage, px, py, 26, 26, null);
                     else { g2d.setColor(COLOR_KUNING_MENUA); g2d.fillOval(px, py, 22, 22); }
                 } else if ("HEAL_ALL_CELLS".equals(pot.type)) {
-                    // Special effect for rare Power-Up: bobbing + pulsing wave ring + blinking aura
+                    // Efek khusus Power-Up langka: mengambang + cincin gelombang berdenyut + aura berkedip
                     long nowMs = System.currentTimeMillis();
                     int bobY = py + (int) Math.round(Math.sin(nowMs * 0.006) * 3.0);
 
@@ -455,39 +455,39 @@ public class GameView extends JFrame implements KontrakViewGame {
                 }
             }
 
-            // 5. Draw Minion Healer (8-bit Sage Pixel Ring + Pixel Spray Particles + Hover Bobbing)
+            // 5. Gambar Minion Pemadam (Cincin Piksel 8-bit Sage + Partikel Semprot Piksel + Hover Bobbing)
             long nowMs = System.currentTimeMillis();
             for (GameViewState.EntityRender healer : state.healers) {
                 double phase = (healer.x * 0.07 + healer.y * 0.05);
                 int hx = (int) healer.x;
                 int hy = (int) Math.round(healer.y + Math.sin(nowMs * 0.006 + phase) * 2.5);
 
-                // 8-bit pixel square particles moving toward the cell being healed
+                // Partikel kotak piksel 8-bit menuju sel yang sedang disembuhkan
                 if (healer.acting) {
                     drawPixelSprayParticles(g2d, hx + 18, hy + 18, (int) healer.targetX, (int) healer.targetY, nowMs);
                 }
 
-                // 8-bit team identity ring under feet (Sage)
+                // Cincin identitas tim 8-bit di bawah kaki (Sage)
                 drawPixelRing(g2d, hx + 2, hy + 25, 32, 11, new Color(111, 143, 114, 70), new Color(111, 143, 114, 210));
 
                 if (healerImage != null) g2d.drawImage(healerImage, hx, hy, 36, 36, null);
                 else { g2d.setColor(new Color(0, 230, 118)); g2d.fillRect(hx, hy, 32, 32); }
             }
 
-            // 6. Draw Minion Fighter (8-bit Gold Pixel Ring + Hover Bobbing)
+            // 6. Gambar Minion Penyerang (Cincin Piksel 8-bit Emas + Hover Bobbing)
             for (GameViewState.EntityRender fighter : state.fighters) {
                 double phase = (fighter.x * 0.07 + fighter.y * 0.05);
                 int fx = (int) fighter.x;
                 int fy = (int) Math.round(fighter.y + Math.sin(nowMs * 0.006 + phase) * 2.5);
 
-                // 8-bit team identity ring under feet (Golden Yellow)
+                // Cincin identitas tim 8-bit di bawah kaki (Kuning Emas)
                 drawPixelRing(g2d, fx + 2, fy + 25, 32, 11, new Color(212, 180, 131, 70), new Color(212, 180, 131, 210));
 
                 if (fighterImage != null) g2d.drawImage(fighterImage, fx, fy, 36, 36, null);
                 else { g2d.setColor(new Color(255, 145, 0)); g2d.fillRect(fx, fy, 32, 32); }
             }
 
-            // 7. Draw Enemies (8-bit Toxin Red Pixel Ring + 3 Type Variations + Pixel Toxin Particles + Hit Flash)
+            // 7. Gambar Musuh (Cincin Piksel 8-bit Merah Racun + 3 Variasi Tipe + Partikel Racun Piksel + Hit Flash)
             for (GameViewState.EnemyRender bac : state.enemies) {
                 int baseW = bac.width > 0 ? bac.width : 34;
                 int baseH = bac.height > 0 ? bac.height : 34;
@@ -508,10 +508,10 @@ public class GameView extends JFrame implements KontrakViewGame {
                 double cx = bx + (baseW / 2.0);
                 double cy = by + (baseH / 2.0);
 
-                // 8-bit enemy identity ring under body (Toxin Red)
+                // Cincin identitas musuh 8-bit di bawah badan (Merah Racun)
                 drawPixelRing(g2d, bx + 1, by + baseH - 10, baseW - 2, 11, new Color(220, 53, 69, 75), new Color(220, 53, 69, 215));
 
-                // Purple-red pixel toxin splashes while latched onto and attacking a cell
+                // Percikan kotak piksel racun ungu-merah saat menempel menyerang sel
                 if (bac.attacking) {
                     drawPixelToxinParticles(g2d, bx, by, baseW, baseH, nowMs);
                 }
@@ -561,7 +561,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 g2d.fillRect(barX, barY, (int) (barW * hpRatio), barH);
             }
 
-            // 8. Draw Projectiles
+            // 8. Gambar Proyektil
             for (GameViewState.ProjectileRender p : state.projectiles) {
                 int px = (int) p.x;
                 int py = (int) p.y;
@@ -574,7 +574,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 }
             }
 
-            // 9. Draw Player Hero (Walk Bounce + 2-Frame Step Toggle + Right Flip + Idle Breathing)
+            // 9. Gambar Player Hero (Walk Bounce + 2-Frame Kaki Buka/Tutup + Flip Kanan + Idle Breathing)
             GameViewState.HeroRender hero = state.hero;
             if (hero != null && hero.alive) {
                 int hx = (int) hero.x;
@@ -584,17 +584,17 @@ public class GameView extends JFrame implements KontrakViewGame {
                 double heroCx = hx + hw / 2.0;
                 double heroCy = hy + hh / 2.0;
 
-                // 8-bit commander identity ring under feet
+                // Cincin identitas komandan 8-bit di bawah kaki
                 drawPixelRing(g2d, hx + 2, hy + hh - 9, hw - 4, 11, new Color(212, 180, 131, 65), new Color(212, 180, 131, 210));
 
-                // Select sprite based on facing direction & step animation
+                // Pilih sprite berdasarkan arah & animasi langkah kaki
                 BufferedImage heroSprite = playerFront;
                 boolean flipHorizontal = false;
                 boolean stepFrame2 = hero.moving && ((nowMs / 140) % 2 == 1);
 
                 if ("UP".equals(hero.facing) && playerBack != null) {
                     heroSprite = playerBack;
-                    // When walking up, alternate horizontal flip for step animation
+                    // Saat berjalan ke atas, flip horizontal bolak-balik untuk animasi langkah
                     flipHorizontal = stepFrame2;
                 } else if ("LEFT".equals(hero.facing) || "RIGHT".equals(hero.facing)) {
                     if (stepFrame2 && playerSideLeft != null) {
@@ -602,10 +602,10 @@ public class GameView extends JFrame implements KontrakViewGame {
                     } else if (playerSideRight != null) {
                         heroSprite = playerSideRight;
                     }
-                    // Both sprites face left by default; flip horizontally when walking right
+                    // Kedua sprite menghadap kiri secara bawaan; balik horizontal jika berjalan ke kanan
                     flipHorizontal = "RIGHT".equals(hero.facing);
                 } else {
-                    // Facing front (DOWN): alternate player_front & player_front_2 while walking
+                    // Menghadap depan (DOWN): bergantian player_front & player_front_2 saat berjalan
                     if (stepFrame2 && playerFront2 != null) {
                         heroSprite = playerFront2;
                     }
@@ -620,7 +620,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                     bounceY = -Math.abs(Math.sin(nowMs * 0.014)) * 3.0;
                     tiltAngle = Math.sin(nowMs * 0.014) * Math.toRadians(5);
                 } else {
-                    // Subtle idle breathing
+                    // Idle breathing halus
                     double breath = Math.sin(nowMs * 0.004);
                     drawW = hw * (1.0 - breath * 0.015);
                     drawH = hh * (1.0 + breath * 0.03);
@@ -644,7 +644,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 gHero.dispose();
             }
 
-            // 10. Render Shockwave & Screen Flash Effects for HEAL_ALL_CELLS Power-Up
+            // 10. Render Efek Shockwave & Screen Flash Power-Up HEAL_ALL_CELLS
             if (state.healWaveActive) {
                 int r = (int) state.healWaveRadius;
                 int waveAlpha = Math.max(0, Math.min(255, (int) (state.healWaveAlpha * 125)));
@@ -664,16 +664,16 @@ public class GameView extends JFrame implements KontrakViewGame {
                 g2d.fillRect(0, 0, width, height);
             }
 
-            // 11. Render Floating Power-Up Info Texts (HUD Font + Fading)
+            // 11. Render Teks Info Power-Up Melayang (Font HUD + Fading)
             renderFloatingTexts(g2d, state);
 
-            // 11. Render Top HUD Bar
+            // 11. Render HUD Bar Atas
             renderHUD(g2d, width, state);
 
-            // 12. Render Minion Spawn Loading Indicators in Bottom-Left Corner
+            // 12. Render Indikator Loading Spawn Minion di Pojok Kiri Bawah
             renderSpawnerIndicators(g2d, height, state);
 
-            // 13. Game Over, Wave Starting (2s Rest), or Wave Cleared / Level Complete Banner
+            // 13. Banner Game Over, Wave Starting (Istirahat 2s), atau Wave Cleared / Level Complete
             if (state.gameOver) {
                 renderGameOverOverlay(g2d, width, height);
             } else if (state.waveStarting) {
@@ -686,33 +686,33 @@ public class GameView extends JFrame implements KontrakViewGame {
         }
 
         /**
-         * Draws an 8-bit stepped-pixel identity ring without smooth antialiasing
+         * Menggambar cincin identitas bergaya 8-bit stepped-pixel tanpa antialiasing halus
          */
         private void drawPixelRing(Graphics2D g2d, int x, int y, int w, int h, Color fill, Color border) {
             Graphics2D gp = (Graphics2D) g2d.create();
             gp.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
-            // Stepped pixel inner fill
+            // Isi piksel bertangga di dalam
             gp.setColor(fill);
             gp.fillRect(x + 4, y + 2, Math.max(2, w - 8), Math.max(2, h - 4));
             gp.fillRect(x + 2, y + 4, Math.max(2, w - 4), Math.max(2, h - 8));
 
-            // Stepped pixel border (2px thick)
+            // Garis tepi piksel bertangga (tebal 2px)
             gp.setColor(border);
-            gp.fillRect(x + 6, y, Math.max(2, w - 12), 2);             // Top
-            gp.fillRect(x + 6, y + h - 2, Math.max(2, w - 12), 2);     // Bottom
-            gp.fillRect(x + 2, y + 2, 4, 2);                           // Top-left corner
-            gp.fillRect(x + w - 6, y + 2, 4, 2);                       // Top-right corner
-            gp.fillRect(x + 2, y + h - 4, 4, 2);                       // Bottom-left corner
-            gp.fillRect(x + w - 6, y + h - 4, 4, 2);                   // Bottom-right corner
-            gp.fillRect(x, y + 4, 2, Math.max(2, h - 8));              // Left side
-            gp.fillRect(x + w - 2, y + 4, 2, Math.max(2, h - 8));      // Right side
+            gp.fillRect(x + 6, y, Math.max(2, w - 12), 2);             // Atas
+            gp.fillRect(x + 6, y + h - 2, Math.max(2, w - 12), 2);     // Bawah
+            gp.fillRect(x + 2, y + 2, 4, 2);                           // Sudut kiri atas
+            gp.fillRect(x + w - 6, y + 2, 4, 2);                       // Sudut kanan atas
+            gp.fillRect(x + 2, y + h - 4, 4, 2);                       // Sudut kiri bawah
+            gp.fillRect(x + w - 6, y + h - 4, 4, 2);                   // Sudut kanan bawah
+            gp.fillRect(x, y + 4, 2, Math.max(2, h - 8));              // Sisi kiri
+            gp.fillRect(x + w - 2, y + 4, 2, Math.max(2, h - 8));      // Sisi kanan
 
             gp.dispose();
         }
 
         /**
-         * Draws a stream of 8-bit square pixel particles for Minion Healer's spray effect
+         * Menggambar deretan partikel kotak piksel 8-bit untuk efek semprotan Minion Pemadam
          */
         private void drawPixelSprayParticles(Graphics2D g2d, int x1, int y1, int x2, int y2, long nowMs) {
             Graphics2D gp = (Graphics2D) g2d.create();
@@ -730,7 +730,7 @@ public class GameView extends JFrame implements KontrakViewGame {
         }
 
         /**
-         * Draws 8-bit square pixel splash particles when an enemy infects a cell
+         * Menggambar percikan partikel kotak piksel 8-bit saat musuh menginfeksi sel
          */
         private void drawPixelToxinParticles(Graphics2D g2d, int bx, int by, int bw, int bh, long nowMs) {
             Graphics2D gp = (Graphics2D) g2d.create();
@@ -762,11 +762,11 @@ public class GameView extends JFrame implements KontrakViewGame {
                 int tx = (int) ft.x - (textW / 2);
                 int ty = (int) ft.y;
 
-                // Subtle shadow so text stays readable over the arena
+                // Bayangan tipis agar tulisan terbaca jelas di atas arena
                 g2d.setColor(new Color(15, 8, 10, shadowAlpha));
                 g2d.drawString(ft.text, tx + 1, ty + 1);
 
-                // Main text using HUD font with smooth fading
+                // Tulisan utama menggunakan font HUD dengan fading halus
                 g2d.setColor(new Color(ft.r, ft.g, ft.b, alphaInt));
                 g2d.drawString(ft.text, tx, ty);
             }
@@ -800,7 +800,7 @@ public class GameView extends JFrame implements KontrakViewGame {
             int cellW = g2d.getFontMetrics().stringWidth(cellStatus);
             g2d.drawString(cellStatus, centerX - cellW / 2, 34);
 
-            // Right: Score & Ammo Capacity (Fire) / Reload Status
+            // Kanan: Score & Ammo Capacity (Fire) / Reload Status
             g2d.setColor(COLOR_TEXT);
             String scoreText = "SCORE: " + state.currentScore;
             String ammoText = state.reloading
@@ -821,7 +821,7 @@ public class GameView extends JFrame implements KontrakViewGame {
             int startX = 16;
             int cardY = height - cardH - 16;
 
-            // Card 1: Minion Healer [Q]
+            // Card 1: Minion Pemadam [Q]
             drawMinionSpawnCard(
                 g2d, startX, cardY, cardW, cardH,
                 healerImage, "Q",
@@ -829,7 +829,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 COLOR_SAGE_KUSAM
             );
 
-            // Card 2: Minion Fighter [E]
+            // Card 2: Minion Penyerang [E]
             drawMinionSpawnCard(
                 g2d, startX + cardW + 10, cardY, cardW, cardH,
                 fighterImage, "E",
@@ -842,11 +842,11 @@ public class GameView extends JFrame implements KontrakViewGame {
                                          BufferedImage icon, String keyLabel,
                                          boolean ready, double cooldown, double maxCooldown,
                                          Color accentColor) {
-            // Semi-transparent card background
+            // Latar belakang kartu semi-transparan
             g2d.setColor(new Color(28, 15, 20, 210));
             g2d.fillRoundRect(x, y, w, h, 10, 10);
 
-            // Centered Minion Icon
+            // Ikon Minion di tengah
             if (icon != null) {
                 Graphics2D gIcon = (Graphics2D) g2d.create();
                 if (!ready) {
@@ -856,7 +856,7 @@ public class GameView extends JFrame implements KontrakViewGame {
                 gIcon.dispose();
             }
 
-            // Bottom-to-top loading fill while cooldown is active
+            // Loading fill dari bawah ke atas saat cooldown aktif
             if (!ready && maxCooldown > 0) {
                 double progress = Math.max(0.0, Math.min(1.0, 1.0 - (cooldown / maxCooldown)));
                 int barW = w - 10;
@@ -870,17 +870,17 @@ public class GameView extends JFrame implements KontrakViewGame {
                 g2d.setColor(accentColor);
                 g2d.fillRoundRect(barX, barY, (int) (barW * progress), barH, 3, 3);
             } else {
-                // Full bar when ready to spawn
+                // Garis penuh saat sudah siap spawn
                 g2d.setColor(accentColor);
                 g2d.fillRoundRect(x + 5, y + h - 9, w - 10, 5, 3, 3);
             }
 
-            // Card border (bright when ready, dimmed while loading)
+            // Border kartu (menyala saat siap, redup saat loading)
             g2d.setColor(ready ? accentColor : new Color(138, 132, 120, 140));
             g2d.setStroke(new BasicStroke(ready ? 2.0f : 1.2f));
             g2d.drawRoundRect(x, y, w, h, 10, 10);
 
-            // Small hotkey letter badge in the top-left corner of the card
+            // Badge huruf hotkey kecil di pojok kiri atas kartu
             g2d.setFont(MenuView.fontNormalBold != null ? MenuView.fontNormalBold.deriveFont(10f) : new Font("SansSerif", Font.BOLD, 10));
             g2d.setColor(ready ? COLOR_TEXT : COLOR_ABU_KHAKI);
             g2d.drawString(keyLabel, x + 6, y + 13);
@@ -893,21 +893,21 @@ public class GameView extends JFrame implements KontrakViewGame {
             int centerX = width / 2;
             int centerY = height / 2;
 
-            // Centered GAME OVER title
+            // Judul GAME OVER tepat di tengah
             g2d.setFont(MenuView.fontTitleLarge != null ? MenuView.fontTitleLarge.deriveFont(44f) : new Font("SansSerif", Font.BOLD, 40));
             g2d.setColor(new Color(255, 23, 68));
             String title = "GAME OVER";
             int tW = g2d.getFontMetrics().stringWidth(title);
             g2d.drawString(title, centerX - tW / 2, centerY - 32);
 
-            // Subtitle below
+            // Subjudul di bawahnya
             g2d.setFont(MenuView.fontNormalBold != null ? MenuView.fontNormalBold.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
             g2d.setColor(COLOR_TEXT);
             String sub = "you can't protect the whole cell!";
             int sW = g2d.getFontMetrics().stringWidth(sub);
             g2d.drawString(sub, centerX - sW / 2, centerY + 6);
 
-            // Two Buttons: RETRY and MENU (SPACE)
+            // Dua Tombol: RETRY dan MENU (SPACE)
             int btnW = 175;
             int btnH = 44;
             int gap = 20;

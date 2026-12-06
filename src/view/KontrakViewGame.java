@@ -5,8 +5,8 @@ import java.awt.event.MouseListener;
 
 /**
  * KontrakViewGame
- * Contract interface for the Gameplay View module (implemented by GameView).
- * Free from any dependency on the model package.
+ * Interface kontrak untuk View pada modul Gameplay (diimplementasikan oleh GameView).
+ * Bebas dari ketergantungan package model.
  */
 public interface KontrakViewGame {
     void setPresenterListeners(KeyListener keyListener, MouseListener mouseListener);
