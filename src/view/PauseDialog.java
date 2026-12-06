@@ -10,10 +10,10 @@ import java.awt.event.ActionListener;
 
 /**
  * PauseDialog
- * Menu Pause saat permainan berlangsung:
- * - LANJUTKAN (Resume)
- * - SETTINGS (Membuka SettingsDialog untuk atur volume/mute & panduan)
- * - SAVE & QUIT (Menyimpan progres ke database lalu kembali ke Leaderboard)
+ * Pause Menu while gameplay is in progress:
+ * - RESUME (Continue playing)
+ * - SETTINGS (Opens SettingsDialog to adjust volume/mute & view guide)
+ * - SAVE & QUIT (Saves progress to database and returns to Leaderboard)
  */
 public class PauseDialog extends JDialog {
 
@@ -43,7 +43,7 @@ public class PauseDialog extends JDialog {
         panel.add(lblTitle);
         panel.add(Box.createRigidArea(new Dimension(0, 24)));
 
-        // Tombol RESUME
+        // RESUME button
         JButton btnResume = createMenuButton("RESUME", MenuView.COLOR_SAGE_KUSAM);
         btnResume.addActionListener(new ActionListener() {
             @Override
@@ -56,7 +56,7 @@ public class PauseDialog extends JDialog {
         panel.add(btnResume);
         panel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // Tombol SETTINGS
+        // SETTINGS button
         JButton btnSettings = createMenuButton("SETTINGS", MenuView.COLOR_ABU_KHAKI);
         btnSettings.addActionListener(new ActionListener() {
             @Override
@@ -73,7 +73,7 @@ public class PauseDialog extends JDialog {
         panel.add(btnSettings);
         panel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // Tombol SAVE & QUIT
+        // SAVE & QUIT button
         JButton btnSaveQuit = createMenuButton("SAVE & QUIT", MenuView.COLOR_MAROON);
         btnSaveQuit.addActionListener(new ActionListener() {
             @Override

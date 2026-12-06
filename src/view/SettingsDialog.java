@@ -18,9 +18,9 @@ import java.util.Random;
 
 /**
  * SettingsDialog
- * Jendela dialog modal dengan 2 halaman CardLayout:
- * 1. SETTINGS : Pengaturan Volume (Master, BGM, SFX, Mute), Panduan, dan Kontrol.
- * 2. CREDITS  : Daftar atribusi aset open-source & pixel art (BGM, SFX, Visual).
+ * Modal dialog window with 2 CardLayout pages:
+ * 1. SETTINGS : Volume Controls (Master, BGM, SFX, Mute), Guide, and Controls.
+ * 2. CREDITS  : Attribution list for open-source & pixel art assets (BGM, SFX, Visual).
  */
 public class SettingsDialog extends JDialog {
 
@@ -60,7 +60,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.setBackground(MenuView.COLOR_BG);
         contentPanel.setBorder(new EmptyBorder(18, 30, 18, 30));
 
-        // 1. JUDUL UTAMA (RATA TENGAH)
+        // 1. MAIN TITLE (CENTERED)
         JLabel lblMainTitle = new JLabel("SETTINGS", SwingConstants.CENTER);
         lblMainTitle.setFont(MenuView.fontTitleMedium != null ? MenuView.fontTitleMedium.deriveFont(26f) : new Font("SansSerif", Font.BOLD, 22));
         lblMainTitle.setForeground(MenuView.COLOR_KUNING_MENUA);
@@ -68,7 +68,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(lblMainTitle);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // 2. SUBJUDUL VOLUME (RATA TENGAH)
+        // 2. VOLUME SUBTITLE (CENTERED)
         JLabel lblVolumeTitle = new JLabel("VOLUME", SwingConstants.CENTER);
         lblVolumeTitle.setFont(MenuView.fontHud != null ? MenuView.fontHud.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
         lblVolumeTitle.setForeground(MenuView.COLOR_TEXT);
@@ -76,7 +76,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(lblVolumeTitle);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 6)));
 
-        // Kontrol Volume: Master, BGM, SFX, + 1 Checkbox Mute
+        // Volume Controls: Master, BGM, SFX, + 1 Mute Checkbox
         JPanel volumeBox = new JPanel(new GridBagLayout());
         volumeBox.setBackground(new Color(0x35, 0x22, 0x27));
         volumeBox.setBorder(new EmptyBorder(10, 14, 10, 14));
@@ -148,7 +148,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(volumeBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // 3. SUBJUDUL GUIDE (RATA TENGAH)
+        // 3. GUIDE SUBTITLE (CENTERED)
         JLabel lblGuideTitle = new JLabel("GUIDE", SwingConstants.CENTER);
         lblGuideTitle.setFont(MenuView.fontHud != null ? MenuView.fontHud.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
         lblGuideTitle.setForeground(MenuView.COLOR_TEXT);
@@ -167,7 +167,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(guideBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 12)));
 
-        // 4. SUBJUDUL CONTROLS (RATA TENGAH)
+        // 4. CONTROLS SUBTITLE (CENTERED)
         JLabel lblControlTitle = new JLabel("CONTROLS", SwingConstants.CENTER);
         lblControlTitle.setFont(MenuView.fontHud != null ? MenuView.fontHud.deriveFont(16f) : new Font("SansSerif", Font.BOLD, 15));
         lblControlTitle.setForeground(MenuView.COLOR_TEXT);
@@ -189,7 +189,7 @@ public class SettingsDialog extends JDialog {
         contentPanel.add(controlBox);
         contentPanel.add(Box.createRigidArea(new Dimension(0, 16)));
 
-        // 5. TOMBOL CREDITS & CLOSE
+        // 5. CREDITS & CLOSE BUTTONS
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         buttonRow.setBackground(MenuView.COLOR_BG);
 
@@ -248,11 +248,11 @@ public class SettingsDialog extends JDialog {
         BufferedImage sprHealer   = loadSprite("assets/images/character/minion_pemadam.png");
         BufferedImage sprEnemy    = loadSprite("assets/images/character/enemy/normal.png");
 
-        // Siapkan posisi acak di area pinggir/sekitar panel Credits agar ramai tanpa menutupi teks
+        // Prepare random positions around the edges of the Credits panel so it looks lively without covering text
         List<CreditDecoSprite> decos = new ArrayList<>();
         Random rand = new Random();
         BufferedImage[] pool = new BufferedImage[]{sprAttacker, sprHealer, sprEnemy, sprAttacker, sprHealer, sprEnemy};
-        // 6 zona aman di sekitar teks & kotak kredit (kiri atas, kanan atas, kiri tengah, kanan tengah, kiri bawah, kanan bawah)
+        // 6 safe zones around the text & credits box (top-left, top-right, mid-left, mid-right, bottom-left, bottom-right)
         int[][] baseZones = {
             {28, 26},
             {442, 26},
@@ -291,7 +291,7 @@ public class SettingsDialog extends JDialog {
         creditsPanel.setBackground(MenuView.COLOR_BG);
         creditsPanel.setBorder(new EmptyBorder(22, 30, 22, 30));
 
-        // Judul CREDITS
+        // CREDITS Title
         JLabel lblTitle = new JLabel("CREDITS", SwingConstants.CENTER);
         lblTitle.setFont(MenuView.fontTitleMedium != null ? MenuView.fontTitleMedium.deriveFont(26f) : new Font("SansSerif", Font.BOLD, 22));
         lblTitle.setForeground(MenuView.COLOR_KUNING_MENUA);
@@ -299,14 +299,14 @@ public class SettingsDialog extends JDialog {
         creditsPanel.add(lblTitle);
         creditsPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
-        // Teks Pembuka (di-wrap 2 baris agar rata tengah rapi tanpa terpotong)
+        // Intro Text (wrapped into 2 lines so it stays neatly centered without clipping)
         JLabel lblThanks1 = createCreditLine("Special thanks to the open-source & pixel art", MenuView.COLOR_TEXT, false);
         JLabel lblThanks2 = createCreditLine("community for the amazing free assets.", MenuView.COLOR_TEXT, false);
         creditsPanel.add(lblThanks1);
         creditsPanel.add(lblThanks2);
         creditsPanel.add(Box.createRigidArea(new Dimension(0, 16)));
 
-        // Kotak Daftar Kredit
+        // Credits List Box
         JPanel box = new JPanel();
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
         box.setBackground(new Color(0x35, 0x22, 0x27));
@@ -339,7 +339,7 @@ public class SettingsDialog extends JDialog {
         creditsPanel.add(Box.createVerticalGlue());
         creditsPanel.add(Box.createRigidArea(new Dimension(0, 18)));
 
-        // Tombol BACK & CLOSE
+        // BACK & CLOSE Buttons
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         buttonRow.setBackground(MenuView.COLOR_BG);
 

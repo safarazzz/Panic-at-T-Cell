@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * GameViewState
- * DTO (Data Transfer Object) khusus lapisan View untuk menyimpan snapshot data render setiap frame.
- * Dengan adanya kelas ini, GameView tidak perlu meng-import atau mengakses package model sama sekali (Strict MVP).
+ * View-layer DTO (Data Transfer Object) storing a snapshot of render data for each frame.
+ * With this class, GameView does not need to import or access the model package at all (Strict MVP).
  */
 public class GameViewState {
 
@@ -76,7 +76,7 @@ public class GameViewState {
     public int currentScore = 0;
     public int currentFire = 10;
 
-    // Amunisi & Reload 2.5s
+    // Ammo & 2.5s Reload
     public int currentAmmo = 10;
     public int maxAmmo = 10;
     public boolean reloading = false;
@@ -96,7 +96,7 @@ public class GameViewState {
     public boolean waveStarting = false;
     public double waveStartDelay = 0;
 
-    // Efek Aktivasi Power-Up HEAL_ALL_CELLS (Screen Flash & Shockwave)
+    // HEAL_ALL_CELLS Power-Up Activation Effects (Screen Flash & Shockwave)
     public float healFlashAlpha = 0f;
     public boolean healWaveActive = false;
     public double healWaveX = 0;
@@ -104,11 +104,11 @@ public class GameViewState {
     public double healWaveRadius = 0;
     public float healWaveAlpha = 0f;
 
-    // Efek Spawn Ripple Lymph Core
+    // Lymph Core Spawn Ripple Effect
     public boolean bunkerRippleActive = false;
     public double bunkerRippleProgress = 0; // 0.0 -> 1.0
 
-    // Entitas Render
+    // Render Entities
     public BunkerRender bunker;
     public HeroRender hero;
     public final List<CellRender> cells = new ArrayList<>();

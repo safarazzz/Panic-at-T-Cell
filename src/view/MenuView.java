@@ -15,16 +15,16 @@ import java.util.List;
 
 /**
  * MenuView
- * Tampilan antarmuka utama game "Panic at T-Cell!" dengan 2 halaman (CardLayout).
- * Murni lapisan View (Strict MVP) yang mengimplementasikan KontrakViewMenu tanpa akses package model.
- * 
- * Desain Halaman Home:
- * - Logo judul "Panic at T-Cell!" dengan sprite Minion Attacker di atas huruf "P".
- * - Tombol PLAY, SETTINGS, dan QUIT di tengah layar, serta watermark "by r4zz" di pojok kanan bawah.
+ * Main UI view for "Panic at T-Cell!" with 2 pages (CardLayout).
+ * Pure View layer (Strict MVP) implementing KontrakViewMenu without accessing the model package.
+ *
+ * Home Page Design:
+ * - "Panic at T-Cell!" title logo with Minion Attacker sprite perched above the letter "P".
+ * - PLAY, SETTINGS, and QUIT buttons centered on screen, with "by r4zz" watermark in the bottom-right corner.
  */
 public class MenuView extends JFrame implements KontrakViewMenu {
 
-    // Palet Warna Resmi
+    // Official Color Palette
     public static final Color COLOR_BG           = new Color(0x2A, 0x1A, 0x1E); // #2A1A1E
     public static final Color COLOR_MAROON       = new Color(0x5C, 0x22, 0x30); // #5C2230
     public static final Color COLOR_ABU_KHAKI    = new Color(0x8A, 0x84, 0x78); // #8A8478
@@ -32,12 +32,12 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     public static final Color COLOR_SAGE_KUSAM   = new Color(0x6F, 0x8F, 0x72); // #6F8F72
     public static final Color COLOR_TEXT         = new Color(0xED, 0xE4, 0xD3); // #EDE4D3
 
-    // Warna tabel solid agar teks selalu tajam dan kontras
+    // Solid table colors so text always stays sharp and high-contrast
     public static final Color COLOR_TABLE_ROW1   = new Color(0x2A, 0x1A, 0x1E);
     public static final Color COLOR_TABLE_ROW2   = new Color(0x35, 0x22, 0x27);
     public static final Color COLOR_SELECTION    = new Color(0x5C, 0x22, 0x30);
 
-    // Identifikasi Kartu CardLayout
+    // CardLayout Card Identifiers
     public static final String CARD_HOME = "PAGE_HOME";
     public static final String CARD_LEADERBOARD = "PAGE_LEADERBOARD";
 
@@ -48,7 +48,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     public static Font fontNormalBold;
     public static Font fontHud;
 
-    // Aset Gambar
+    // Image Assets
     private BufferedImage bgImage;
     private BufferedImage minionAttackerImage;
 
@@ -59,12 +59,12 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     private CardLayout cardLayout;
     private JPanel mainContainer;
 
-    // Komponen Page 1: Home
+    // Page 1 Components: Home
     private JButton btnHomePlay;
     private JButton btnHomeSettings;
     private JButton btnHomeQuit;
 
-    // Komponen Page 2: Leaderboard
+    // Page 2 Components: Leaderboard
     private JTable tableLeaderboard;
     private DefaultTableModel tableModel;
     private JTextField tfUsername;
@@ -77,7 +77,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     /**
-     * Memuat file font dari assets/fonts/ dengan ukuran yang proporsional
+     * Loads font files from assets/fonts/ at proportional sizes
      */
     private static void loadCustomFonts() {
         fontTitleLarge = loadFont("assets/fonts/titleandheading.ttf", 36f, Font.BOLD, "SansSerif");
@@ -101,7 +101,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     /**
-     * Memuat aset gambar background dan karakter square cell
+     * Loads background and character sprite image assets
      */
     private void loadImages() {
         try {
@@ -128,7 +128,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
 
         cardLayout = new CardLayout();
 
-        // Main Container dengan penggambaran background.png
+        // Main Container with background.png rendering
         mainContainer = new JPanel(cardLayout) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -142,7 +142,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
             }
         };
 
-        // Buat kedua halaman (transparan agar background terlihat)
+        // Create both pages (transparent so the background remains visible)
         JPanel homePage = createHomePage();
         JPanel leaderboardPage = createLeaderboardPage();
 
@@ -151,15 +151,15 @@ public class MenuView extends JFrame implements KontrakViewMenu {
 
         add(mainContainer);
 
-        // Tampilkan halaman awal
+        // Display the initial page
         showHomePage();
     }
 
     /**
-     * HALAMAN 1: HOME / TITLE SCREEN
-     * - Logo "Panic at T-Cell!" dengan Minion Attacker di atas huruf "P"
-     * - Kotak hijau sage PLAY, kotak abu khaki SETTINGS, kotak marun QUIT
-     * - Tulisan "by r4zz" di pojok kanan bawah menggunakan font HUD
+     * PAGE 1: HOME / TITLE SCREEN
+     * - "Panic at T-Cell!" logo with Minion Attacker above the letter "P"
+     * - Sage green PLAY button, khaki gray SETTINGS button, maroon QUIT button
+     * - "by r4zz" watermark in the bottom-right corner using HUD font
      */
     private JPanel createHomePage() {
         JPanel panel = new JPanel(new GridBagLayout()) {
@@ -175,7 +175,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
                 int x = getWidth() - strW - 22;
                 int y = getHeight() - 18;
 
-                // Drop shadow halus + teks utama dengan font HUD (sama dengan LEADERBOARD)
+                // Subtle drop shadow + main text in HUD font (matching LEADERBOARD)
                 g2d.setColor(new Color(15, 8, 10, 210));
                 g2d.drawString(credit, x + 1, y + 1);
                 g2d.setColor(COLOR_TEXT);
@@ -191,19 +191,19 @@ public class MenuView extends JFrame implements KontrakViewMenu {
         gbc.fill = GridBagConstraints.NONE;
         gbc.anchor = GridBagConstraints.CENTER;
 
-        // 1. Logo Game: Judul "Panic at T-Cell!" dengan Minion Attacker di atas P
+        // 1. Game Logo: "Panic at T-Cell!" title with Minion Attacker above P
         EmblemLogoComponent logoComponent = new EmblemLogoComponent(minionAttackerImage, "Panic at T-Cell!");
 
-        // 2. Tombol Hijau Sage: PLAY
+        // 2. Sage Green Button: PLAY
         btnHomePlay = createStyledButton("PLAY", COLOR_SAGE_KUSAM, COLOR_TEXT, 230, 46);
 
-        // 3. Tombol Abu Khaki: SETTINGS
+        // 3. Khaki Gray Button: SETTINGS
         btnHomeSettings = createStyledButton("SETTINGS", COLOR_ABU_KHAKI, COLOR_TEXT, 230, 44);
 
-        // 4. Tombol Marun: QUIT
+        // 4. Maroon Button: QUIT
         btnHomeQuit = createStyledButton("QUIT", COLOR_MAROON, COLOR_TEXT, 230, 44);
 
-        // Susun vertikal rata tengah
+        // Arrange vertically centered
         gbc.gridy = 0;
         gbc.insets = new Insets(0, 0, 24, 0);
         panel.add(logoComponent, gbc);
@@ -223,14 +223,14 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     /**
-     * HALAMAN 2: LEADERBOARD & USERNAME SCREEN
+     * PAGE 2: LEADERBOARD & USERNAME SCREEN
      */
     private JPanel createLeaderboardPage() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
         panel.setBorder(new EmptyBorder(20, 50, 20, 50));
 
-        // --- BAGIAN ATAS: Judul Game & Subtitle Leaderboard (Semua Rata Tengah) ---
+        // --- TOP SECTION: Game Title & Leaderboard Subtitle (All Centered) ---
         JPanel topPanel = new JPanel();
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
         topPanel.setOpaque(false);
@@ -251,7 +251,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
 
         panel.add(topPanel, BorderLayout.NORTH);
 
-        // --- BAGIAN TENGAH: Tabel Leaderboard ---
+        // --- CENTER SECTION: Leaderboard Table ---
         String[] columnNames = {"Rank", "Username", "Level", "Total Score", "Firepower"};
         tableModel = new DefaultTableModel(columnNames, 0) {
             @Override
@@ -318,13 +318,13 @@ public class MenuView extends JFrame implements KontrakViewMenu {
         scrollPane.setBorder(BorderFactory.createLineBorder(COLOR_MAROON, 1));
         panel.add(scrollPane, BorderLayout.CENTER);
 
-        // --- BAGIAN BAWAH: Input "Enter Username : " & Tombol Aksi ---
+        // --- BOTTOM SECTION: "Enter Username : " Input & Action Buttons ---
         JPanel bottomPanel = new JPanel();
         bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
         bottomPanel.setOpaque(false);
         bottomPanel.setBorder(new EmptyBorder(10, 0, 5, 0));
 
-        // Baris Input Username
+        // Username Input Row
         JPanel inputRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
         inputRow.setOpaque(false);
 
@@ -346,7 +346,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
         inputRow.add(lblEnterUsername);
         inputRow.add(tfUsername);
 
-        // Baris Tombol Aksi (Start Game & Back)
+        // Action Button Row (Start Game & Back)
         JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 10));
         actionRow.setOpaque(false);
 
@@ -366,7 +366,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     /**
-     * Helper untuk membuat tombol kotak bergaya rapi
+     * Helper to create a cleanly styled rectangular button
      */
     private JButton createStyledButton(String text, Color bgColor, Color textColor, int width, int height) {
         JButton btn = new JButton(text);
@@ -383,14 +383,14 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     // ==========================================
-    // KOMPONEN EMBLEM LOGO GAME TERPADU
+    // INTEGRATED GAME LOGO EMBLEM COMPONENT
     // ==========================================
 
     /**
      * EmblemLogoComponent
-     * Logo judul "Panic at T-Cell!":
-     * 1. Teks judul dengan efek drop shadow gelap dan garis aksen bawah.
-     * 2. Minion Attacker bertengger tepat di atas huruf "P" pada kata "Panic".
+     * "Panic at T-Cell!" title logo:
+     * 1. Title text with dark drop shadow and bottom accent line.
+     * 2. Minion Attacker perched right above the letter "P" in "Panic".
      */
     private static class EmblemLogoComponent extends JComponent {
         private final BufferedImage attackerImage;
@@ -413,7 +413,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
 
             int cx = getWidth() / 2;
 
-            // 1. Gambar Teks Judul "Panic at T-Cell!"
+            // 1. Draw Title Text "Panic at T-Cell!"
             g2d.setFont(fontTitleLarge);
             FontMetrics fm = g2d.getFontMetrics();
             int textWidth = fm.stringWidth(titleText);
@@ -424,18 +424,18 @@ public class MenuView extends JFrame implements KontrakViewMenu {
             g2d.setColor(new Color(15, 8, 10, 220));
             g2d.drawString(titleText, textX + 2, textY + 2);
 
-            // Teks Utama (Kuning Menua)
+            // Main Text (Aged Yellow)
             g2d.setColor(COLOR_KUNING_MENUA);
             g2d.drawString(titleText, textX, textY);
 
-            // Garis Aksen Bawah Simpel
+            // Simple Bottom Accent Line
             int lineY = textY + 10;
             int lineWidth = Math.max(120, textWidth - 60);
             g2d.setColor(new Color(138, 132, 120, 100));
             g2d.setStroke(new BasicStroke(1.2f));
             g2d.drawLine(cx - lineWidth / 2, lineY, cx + lineWidth / 2, lineY);
 
-            // 2. Gambar Minion Attacker tepat di atas huruf "P"
+            // 2. Draw Minion Attacker right above the letter "P"
             if (attackerImage != null) {
                 Graphics2D gAtk = (Graphics2D) g2d.create();
                 gAtk.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -454,7 +454,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     // ==========================================
-    // METODE NAVIGASI HALAMAN (CARDLAYOUT)
+    // PAGE NAVIGATION METHODS (CARDLAYOUT)
     // ==========================================
 
     public void showHomePage() {
@@ -466,7 +466,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
     }
 
     // ==========================================
-    // METODE AKSES PRESENTER (MVP)
+    // PRESENTER ACCESS METHODS (MVP)
     // ==========================================
 
     public String getUsernameInput() {
@@ -488,7 +488,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
         }
     }
 
-    // Listener Halaman 1: Home
+    // Page 1 Listeners: Home
     public void addHomePlayListener(ActionListener listener) {
         btnHomePlay.addActionListener(listener);
     }
@@ -501,7 +501,7 @@ public class MenuView extends JFrame implements KontrakViewMenu {
         btnHomeQuit.addActionListener(listener);
     }
 
-    // Listener Halaman 2: Leaderboard
+    // Page 2 Listeners: Leaderboard
     public void addStartGameListener(ActionListener listener) {
         btnStartGame.addActionListener(listener);
     }

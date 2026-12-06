@@ -12,11 +12,11 @@ import java.util.Random;
 
 /**
  * GamePresenter
- * Mengatur jalannya Game Loop 60 FPS menggunakan Thread / Runnable (Sesuai rubrik wajib Bu Rosa).
- * Menghubungkan GameView dengan GameState (Model) dan PlayerDAO:
- * - Menangani input W A S D, Hotkey [Q] (Pemadam), [E] (Penyerang), [R] (Reload),
- *   Klik Mouse (Tembak Penawar dengan sistem kapasitas peluru & reload 2.5s), dan [ESC/SPACE] (Pause Menu).
- * - Menjalankan AI Minion Pemadam, Minion Penyerang, Musuh Kuman, dan jeda istirahat 2 detik tiap awal wave.
+ * Manages the 60 FPS Game Loop using Thread / Runnable.
+ * Connects GameView with GameState (Model) and PlayerDAO:
+ * - Handles W A S D input, Hotkeys [Q] (Healer), [E] (Fighter), [R] (Reload),
+ *   Mouse Click (Shoot Antidote with ammo capacity & 2.5s reload system), and [ESC/SPACE] (Pause Menu).
+ * - Runs Minion Healer AI, Minion Fighter AI, Bacteria Enemy AI, and the 2-second rest delay at the start of each wave.
  */
 public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListener, MouseListener {
 
@@ -116,7 +116,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
     }
 
     /**
-     * Membuka Menu Pause (Settings & Save & Quit) saat permainan sedang berjalan
+     * Opens the Pause Menu (Settings & Save & Quit) while the game is running
      */
     private void openPauseMenu() {
         if (paused) return;
@@ -165,14 +165,14 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             view.updateView(buildRenderState());
 
             try {
-                Thread.sleep(16); // ~60 frame per detik
+                Thread.sleep(16); // ~60 frames per second
             } catch (InterruptedException ignored) {}
         }
     }
 
     /**
-     * Mengonversi GameState (Model) menjadi snapshot GameViewState (View DTO)
-     * agar lapisan View tidak perlu meng-import atau mengakses package model sama sekali.
+     * Converts GameState (Model) into a GameViewState snapshot (View DTO)
+     * so the View layer does not need to import or access the model package at all.
      */
     private GameViewState buildRenderState() {
         GameViewState rs = new GameViewState();
@@ -336,14 +336,14 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
     }
 
     /**
-     * Update logika inti permainan setiap frame
+     * Updates core game logic every frame
      */
     private void update(double deltaSeconds) {
         if (state.isGameOver()) {
             return;
         }
 
-        // 1. Update Cooldown Spawner, Timer Reload Peluru (2.5s), Efek Flash, & Teks Melayang
+        // 1. Update Spawner Cooldowns, Ammo Reload Timer (2.5s), Flash Effects, & Floating Texts
         state.updateCooldowns(deltaSeconds);
         state.updateReload(deltaSeconds);
         updateFloatingTexts(deltaSeconds);
@@ -356,7 +356,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             if (bunkerRippleTimer < 0) bunkerRippleTimer = 0;
         }
 
-        // 2. Update Hero Pemain & Pengambilan Potion / Power-Up
+        // 2. Update Player Hero & Potion / Power-Up Pickups
         PlayerHero hero = state.getHero();
         if (hero != null && hero.isAlive()) {
             hero.update(deltaSeconds);
@@ -375,12 +375,12 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 if (pot.isAlive() && hero.collidesWith(pot)) {
                     pot.setAlive(false);
                     if (pot.getType() == Potion.Type.PERMANENT_FIRE) {
-                        state.addFire(2); // Tambah kapasitas peluru (fire) permanen
+                        state.addFire(2); // Increase permanent ammo (fire) capacity
                         state.addScore(100);
                         SoundManager.getInstance().playPowerUpOrbsOrBattery();
                         addFloatingText(pot.getCenterX(), pot.getY() - 6, "+2 AMMO CAPACITY!", 0xD4, 0xB4, 0x83);
                     } else if (pot.getType() == Potion.Type.HEAL_ALL_CELLS) {
-                        // Power-Up: Sembuhkan seluruh sel yang sedang terinfeksi pada wave saat ini
+                        // Power-Up: Heal all currently infected cells in the current wave
                         int curedCount = 0;
                         for (OrganCell cell : state.getCells()) {
                             if (cell.isAlive() && cell.cureInstantly()) {
@@ -397,7 +397,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                         healWaveY = pot.getCenterY();
                         addFloatingText(pot.getCenterX(), pot.getY() - 6, "ALL CELLS HEALED!", 0x00, 0xE6, 0x76);
                     } else {
-                        state.addTemporaryFire(4); // Tambah +4 peluru & damage sementara untuk wave ini (tidak masuk DB)
+                        state.addTemporaryFire(4); // Add +4 temporary ammo & damage for this wave (not saved to DB)
                         state.addScore(50);
                         SoundManager.getInstance().playPowerUpOrbsOrBattery();
                         addFloatingText(pot.getCenterX(), pot.getY() - 6, "+4 TEMP AMMO & DMG!", 0x9C, 0xE6, 0xA0);
@@ -406,7 +406,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // 3. Jeda Istirahat 2 Detik Awal Wave (Musuh belum spawn selama masa istirahat)
+        // 3. 2-Second Wave Start Rest Delay (Enemies do not spawn during the rest period)
         if (state.isWaveStarting()) {
             double rest = state.getWaveStartDelay() - deltaSeconds;
             if (rest <= 0) {
@@ -416,7 +416,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 state.setWaveStartDelay(rest);
             }
 
-            // Tetap update potion di lantai selama masa istirahat
+            // Keep updating potions on the ground during the rest period
             for (Potion pot : state.getPotions()) {
                 if (pot.isAlive()) {
                     pot.update(deltaSeconds);
@@ -426,22 +426,22 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             return;
         }
 
-        // Catat status mati sel sebelum update agar bisa memicu SFX sel_mati.WAV tepat saat mati
+        // Record cell dead states before update so dying_cell.WAV SFX triggers right on death
         java.util.List<OrganCell> cells = state.getCells();
         boolean[] wasDeadBefore = new boolean[cells.size()];
         for (int i = 0; i < cells.size(); i++) {
             wasDeadBefore[i] = cells.get(i).isDead();
         }
 
-        // 4. Update Sel Organ
+        // 4. Update Organ Cells
         for (OrganCell cell : cells) {
             cell.update(deltaSeconds);
         }
 
-        // 5. Update Spawner Musuh (Kuman/Virus dari tepi luar layar)
+        // 5. Update Enemy Spawner (Bacteria/Viruses from outer screen edges)
         handleEnemySpawning(deltaSeconds);
 
-        // 6. Update AI Musuh Kuman
+        // 6. Update Bacteria Enemy AI
         for (Bacteria bac : state.getBacteriaList()) {
             if (bac.isAlive()) {
                 boolean attacked = bac.updateAI(deltaSeconds, cells);
@@ -451,14 +451,14 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // Cek apakah ada sel yang baru saja mati pada frame ini
+        // Check if any cell just died in this frame
         for (int i = 0; i < cells.size(); i++) {
             if (!wasDeadBefore[i] && cells.get(i).isDead()) {
                 SoundManager.getInstance().playCellDead();
             }
         }
 
-        // Cek Kondisi Kalah: Jika SEMUA sel organ mati -> Game Over!
+        // Check Lose Condition: If ALL organ cells are dead -> Game Over!
         if (state.getAliveCellsCount() == 0) {
             state.setGameOver(true);
             SoundManager.getInstance().playLose();
@@ -466,7 +466,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             return;
         }
 
-        // 7. Update AI Minion Pemadam (Healer)
+        // 7. Update Minion Healer AI
         for (MinionHealer healer : state.getHealers()) {
             if (healer.isAlive()) {
                 int healResult = healer.updateAI(deltaSeconds, cells, state.getHealers(), state.getBunker());
@@ -479,7 +479,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // 8. Update AI Minion Penyerang (Fighter)
+        // 8. Update Minion Fighter AI
         for (MinionFighter fighter : state.getFighters()) {
             if (fighter.isAlive()) {
                 Projectile bullet = fighter.updateAI(deltaSeconds, state.getBacteriaList(), state.getFighters(), state.getBunker(), state.getEffectiveFire());
@@ -490,7 +490,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // 9. Update Proyektil (Peluru Penyerang & Semprotan Penawar)
+        // 9. Update Projectiles (Antibody Bullets & Antidote Spray)
         handleProjectiles(deltaSeconds);
 
         // 10. Update Potions
@@ -500,10 +500,10 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // Bersihkan objek yang sudah mati dari memory
+        // Remove dead entities from memory
         cleanupDeadEntities();
 
-        // 11. Cek Penyelesaian Wave / Level
+        // 11. Check Wave / Level Completion
         handleWaveProgression(deltaSeconds);
     }
 
@@ -521,7 +521,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
     }
 
     private void spawnOneBacteria() {
-        int side = rand.nextInt(4); // 0: Atas, 1: Kanan, 2: Bawah, 3: Kiri
+        int side = rand.nextInt(4); // 0: Top, 1: Right, 2: Bottom, 3: Left
         double sx = 0, sy = 0;
 
         switch (side) {
@@ -534,12 +534,12 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         int roll = rand.nextInt(100);
         Bacteria.Type enemyType;
         if (state.getCurrentLevel() == 1) {
-            // Level 1: dominan Normal & Swift, sesekali Tank
+            // Level 1: mostly Normal & Swift, occasionally Tank
             if (roll < 65) enemyType = Bacteria.Type.NORMAL;
             else if (roll < 90) enemyType = Bacteria.Type.SWIFT;
             else enemyType = Bacteria.Type.TANK;
         } else {
-            // Level 2+: variasi lebih seimbang
+            // Level 2+: more balanced variety
             if (roll < 45) enemyType = Bacteria.Type.NORMAL;
             else if (roll < 75) enemyType = Bacteria.Type.SWIFT;
             else enemyType = Bacteria.Type.TANK;
@@ -566,7 +566,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                             int killPoints = state.getCurrentFire() * 10;
                             state.addScore(killPoints);
 
-                            // Peluang drop potion diturunkan menjadi 12% agar lebih seimbang dan langka
+                            // Potion drop chance lowered to 12% for better balance and rarity
                             if (rand.nextInt(100) < 12) {
                                 int roll = rand.nextInt(100);
                                 Potion.Type pType;
@@ -575,7 +575,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                                 } else if (roll < 75) {
                                     pType = Potion.Type.TEMPORARY_WAVE_DAMAGE;
                                 } else {
-                                    pType = Potion.Type.HEAL_ALL_CELLS; // Sembuhkan semua sel di wave ini
+                                    pType = Potion.Type.HEAL_ALL_CELLS; // Heal all cells in this wave
                                 }
                                 state.getPotions().add(new Potion(bac.getX(), bac.getY(), pType));
                             }
@@ -586,7 +586,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             } else if (p.getType() == Projectile.Type.HEAL_ANTIDOTE) {
                 boolean hitSomething = false;
 
-                // 1. Peluru Player juga bisa menyakiti & membunuh kuman/virus
+                // 1. Player bullets can also damage & kill bacteria/viruses
                 for (Bacteria bac : state.getBacteriaList()) {
                     if (bac.isAlive() && p.collidesWith(bac)) {
                         bac.takeDamage(p.getPower());
@@ -615,7 +615,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                     }
                 }
 
-                // 2. Jika tidak mengenai kuman, cek semprotan penawar ke sel terinfeksi
+                // 2. If it didn't hit a bacterium, check antidote spray on infected cells
                 if (!hitSomething) {
                     for (OrganCell cell : state.getCells()) {
                         if (cell.isAlive() && cell.isInfected() && p.collidesWith(cell)) {
@@ -660,7 +660,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         java.util.Iterator<FloatingText> it = floatingTexts.iterator();
         while (it.hasNext()) {
             FloatingText ft = it.next();
-            ft.y -= 26.0 * deltaSeconds; // Melayang ke atas pelan
+            ft.y -= 26.0 * deltaSeconds; // Float upward slowly
             ft.life -= deltaSeconds;
             if (ft.life <= 0) {
                 it.remove();
@@ -714,7 +714,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             if (code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT) hero.setMovingRight(true);
         }
 
-        // Hotkey [Q] (dan fallback 1): Spawn Minion Pemadam
+        // Hotkey [Q] (and fallback 1): Spawn Minion Healer
         if (code == KeyEvent.VK_Q || code == KeyEvent.VK_1 || code == KeyEvent.VK_NUMPAD1) {
             if (state.canSpawnHealer()) {
                 state.triggerHealerSpawn();
@@ -723,7 +723,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // Hotkey [E] (dan fallback 2): Spawn Minion Penyerang
+        // Hotkey [E] (and fallback 2): Spawn Minion Fighter
         if (code == KeyEvent.VK_E || code == KeyEvent.VK_2 || code == KeyEvent.VK_NUMPAD2) {
             if (state.canSpawnFighter()) {
                 state.triggerFighterSpawn();
@@ -732,7 +732,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
             }
         }
 
-        // Hotkey [R]: Manual Reload Peluru (2.5 detik)
+        // Hotkey [R]: Manual Ammo Reload (2.5 seconds)
         if (code == KeyEvent.VK_R) {
             boolean wasReloading = state.isReloading();
             state.startReload();
@@ -770,7 +770,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
         view.requestFocusOnCanvas();
         if (paused) return;
 
-        // Jika wave sudah bersih, klik layar untuk memulai wave / level berikutnya
+        // If the wave is cleared, click anywhere on the screen to start the next wave / level
         if (state.isWaveCleared() && !state.isGameOver()) {
             SoundManager.getInstance().playUserClick();
             if (state.getWaveNumber() >= state.getMaxWavesForLevel()) {
@@ -790,7 +790,7 @@ public class GamePresenter implements KontrakPresenterGame, Runnable, KeyListene
                 hero.getCenterX(), hero.getCenterY(),
                 e.getX(), e.getY(),
                 Projectile.Type.HEAL_ANTIDOTE,
-                35 + tempBonus // Penyembuhan & damage (+bonus sementara dari Green Orbs)
+                35 + tempBonus // Healing & damage (+temporary bonus from Green Orbs)
             );
             state.getProjectiles().add(spray);
             hero.resetShootCooldown();

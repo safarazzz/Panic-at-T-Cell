@@ -10,7 +10,7 @@ import javax.swing.UIManager;
 
 /**
  * Main
- * Entry point of the "Panic at T-Cell!" application (TMD DPBO).
+ * Entry point of the "Panic at T-Cell!" application.
  * Wires together the initial Model, View, and Presenter (MVP) components through their contract interfaces.
  */
 public class Main {
