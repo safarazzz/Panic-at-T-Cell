@@ -144,13 +144,56 @@ Setiap komponen dalam proyek ini menerapkan prinsip Pemrograman Berorientasi Obj
 - **SettingsDialog.java**: Pengaturan volume, panduan permainan, daftar kontrol, dan halaman Credits.
 - **KontrakViewGame.java / KontrakViewMenu.java**: *Interface* kontrak View.
 
-## 5. Alur Kerja Aplikasi (Workflow)
+## 5. Alur Program (Program Flow)
 
-1. **Siklus Awal**: `Main.java` merakit komponen MVP (`PlayerDAO`, `MenuView`, `MenuPresenter`) di dalam *Event Dispatch Thread*, lalu menampilkan menu utama.
-2. **Menu & Leaderboard**: Setelah menekan **PLAY**, pemain melihat tabel leaderboard dari MySQL (diurutkan berdasarkan level, lalu skor). Klik sebuah baris untuk mengisi username otomatis, atau ketik username baru. Pemain baru otomatis ditambahkan ke database.
-3. **Inti Permainan**: `GamePresenter` memperbarui posisi seluruh entitas, menjalankan AI, mendeteksi tabrakan (`Rectangle.intersects()`), menangani amunisi, reload, dan pengambilan power-up.
-4. **Progres Wave**: Setelah semua bakteri pada wave dimusnahkan, pemain mendapat bonus skor dan klik layar untuk lanjut. Setelah wave ke-3, permainan naik level dan wave kembali ke 1.
-5. **Game Over & Penyimpanan**: Permainan berakhir jika **seluruh sel organ mati**. Hasil (level, skor, firepower) disimpan ke MySQL dengan `INSERT ... ON DUPLICATE KEY UPDATE` dan hanya menimpa jika nilainya lebih tinggi. Jika MySQL tidak aktif, data disimpan sementara di *cache* offline selama aplikasi terbuka.
+Berikut adalah alur eksekusi program secara berurutan dari awal aplikasi dijalankan hingga kembali ke menu atau keluar:
+
+1. **Inisialisasi Awal (`Main.java`)**:
+   - Aplikasi dimulai dari `Main.main()` yang menjalankan antarmuka Swing di dalam *Event Dispatch Thread* (`SwingUtilities.invokeLater`).
+   - `Main` mengatur *Look and Feel* lintas platform, lalu merakit 3 komponen MVP utama untuk menu melalui kontrak interface:
+     - `KontrakModelMenu playerDAO = new PlayerDAO()` (Model akses database)
+     - `KontrakViewMenu menuView = new MenuView()` (View halaman Home & Leaderboard)
+     - `KontrakPresenterMenu menuPresenter = new MenuPresenter(menuView, playerDAO)` (Presenter menu)
+   - `Main` memanggil `menuPresenter.start()`.
+
+2. **Halaman Utama / Home (`MenuPresenter` → `MenuView`)**:
+   - `MenuPresenter.start()` memanggil `loadLeaderboard()` untuk mengambil data pemain dari MySQL melalui `playerDAO.getAllPlayers()`, menampilkan halaman Home (`view.showHomePage()`), memunculkan jendela (`view.setVisible(true)`), dan memutar musik menu utama via `SoundManager.getInstance().playMainMenuBGM()`.
+   - Di halaman Home terdapat 3 aksi tombol:
+     - **PLAY**: Memuat ulang data leaderboard terbaru dari MySQL lalu berpindah ke halaman Leaderboard (`view.showLeaderboardPage()`).
+     - **SETTINGS**: Membuka dialog modal `SettingsDialog` (pengaturan volume Master/BGM/SFX, mute, panduan, kontrol, dan halaman Credits).
+     - **QUIT**: Menghentikan seluruh audio (`SoundManager.getInstance().stopAll()`), menutup koneksi database (`DBConnection.closeConnection()`), dan keluar dari aplikasi (`System.exit(0)`).
+
+3. **Halaman Leaderboard & Pemilihan Pemain (`MenuPresenter` → `MenuView` & `PlayerDAO`)**:
+   - Pemain dapat mengklik salah satu baris di `JTable` Leaderboard untuk mengisi kolom username secara otomatis, atau mengetik username baru pada input teks.
+   - Tombol **BACK** mengembalikan tampilan ke halaman Home (`view.showHomePage()`).
+   - Saat tombol **START GAME** ditekan (`handleStartGame()`):
+     - `MenuPresenter` memvalidasi bahwa username tidak kosong, lalu mengecek ke database via `playerDAO.getPlayerByUsername(username)`.
+     - Jika pemain belum terdaftar, `playerDAO.insertPlayer(username)` membuat data baru dengan nilai awal (`achievement = 1`, `destroyer = 0`, `fire = 10`).
+     - Setelah objek `Player` siap, `MenuPresenter.launchGame(player)` dijalankan.
+
+4. **Transisi ke Layar Permainan (`MenuPresenter.launchGame` → `GamePresenter`)**:
+   - Musik Main Menu dihentikan (`SoundManager.getInstance().stopBGM()`) dan `MenuView` disembunyikan (`view.setVisible(false)`).
+   - `MenuPresenter` merakit komponen MVP untuk modul gameplay:
+     - `GameState gameState = new GameState(player)` (Model status permainan)
+     - `KontrakViewGame gameView = new GameView()` (View kanvas permainan)
+     - `KontrakPresenterGame gamePresenter = new GamePresenter(gameView, gameState, playerDAO, callback)` (Presenter gameplay dengan *callback* untuk kembali ke Leaderboard saat game selesai/keluar).
+   - `gamePresenter.start()` dipanggil: `GameView` ditampilkan, fokus diarahkan ke kanvas, musik *in-game* diputar, dan *thread* `GameLoopThread` dijalankan pada target **60 FPS**.
+
+5. **Siklus Game Loop 60 FPS (`GamePresenter.run()` → `update()` → `GameView`)**:
+   - Setiap frame (`update(1.0 / 60.0)`), `GamePresenter` memperbarui:
+     - Cooldown spawner minion, timer reload peluru (2,5 detik), efek flash/ripple, dan teks melayang.
+     - Gerakan `PlayerHero` (`W A S D` / panah) serta pengambilan `Potion` / *power-up* (`PERMANENT_FIRE`, `HEAL_ALL_CELLS`, dan bonus sementara).
+     - Jeda istirahat 2 detik di awal wave (`waveStarting`), lalu pembaruan status `OrganCell`, *spawner* musuh, AI `Bacteria`, AI `MinionHealer` (dipanggil dengan `[Q]`), AI `MinionFighter` (dipanggil dengan `[E]`), pergerakan & tabrakan `Projectile` (tembakan klik mouse & reload `[R]`), serta pembersihan entitas yang mati.
+   - Setelah update selesai, `GamePresenter.buildRenderState()` mengemas kondisi permainan ke dalam DTO `GameViewState` dan mengirimkannya ke `gameView.updateView(renderState)` agar `GameView` merender kanvas tanpa menyentuh package `model`.
+
+6. **Pause, Progres Wave, dan Game Over**:
+   - **Pause (`ESC` / `P` / `SPACE`)**: `GamePresenter.openPauseMenu()` menjeda loop dan membuka `PauseDialog` dengan pilihan **RESUME** (lanjut bermain), **SETTINGS** (`SettingsDialog`), atau **SAVE & QUIT** (memanggil `stop()`).
+   - **Wave Cleared**: Jika seluruh bakteri pada wave telah dikalahkan, pemain mendapat bonus skor (+300) dan dapat mengklik layar untuk lanjut ke wave berikutnya (atau naik level setelah wave ke-3 dengan bonus +500).
+   - **Game Over**: Jika seluruh `OrganCell` mati (`getAliveCellsCount() == 0`), `GamePresenter` menandai `gameOver`, memutar SFX kalah, menyimpan progres ke database, dan menampilkan overlay **RETRY** (mengulang lewat `retry()`) atau **MENU (SPACE)** (memanggil `stop()`).
+
+7. **Penyimpanan & Kembali ke Leaderboard (`GamePresenter.stop()` → Callback `MenuPresenter`)**:
+   - Saat `GamePresenter.stop()` dipanggil (baik dari **SAVE & QUIT** maupun **MENU** saat Game Over), loop dihentikan, audio dimatikan, dan `saveProgressToDatabase()` menyimpan level, skor, dan firepower via `playerDAO.updateGameResult(...)` (menggunakan `INSERT ... ON DUPLICATE KEY UPDATE` dengan `GREATEST(...)`, atau ke *cache* offline jika MySQL tidak aktif).
+   - Jendela `GameView` ditutup (`view.dispose()`), lalu *callback* `onGameOverOrExit` di `MenuPresenter` dijalankan untuk menyegarkan tabel Leaderboard (`loadLeaderboard()`), menampilkan kembali `MenuView` di halaman Leaderboard, dan memutar ulang musik Main Menu.
 
 ## 6. Fitur Permainan
 
